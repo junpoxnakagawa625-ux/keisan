@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#ffb84d">
+<meta name="mobile-web-app-capable" content="yes">
+<title>けいさんドリル</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 1. 学年をえらぶ画面 -->
+<section id="screen-select" class="screen active">
+  <h1 class="title">けいさんドリル</h1>
+  <p class="sub">だれが あそぶ？</p>
+  <div class="grade-row">
+    <button class="grade-btn g4" data-grade="4">
+      <div class="grade-chara" id="sel-chara-4"></div>
+      <div class="grade-name">4ねんせい</div>
+      <div class="grade-pt" id="sel-pt-4"></div>
+    </button>
+    <button class="grade-btn g2" data-grade="2">
+      <div class="grade-chara" id="sel-chara-2"></div>
+      <div class="grade-name">2ねんせい</div>
+      <div class="grade-pt" id="sel-pt-2"></div>
+    </button>
+  </div>
+</section>
+
+<!-- 2. ホーム画面（キャラと メニュー） -->
+<section id="screen-home" class="screen">
+  <div class="topbar">
+    <button class="small-btn" id="home-back">← もどる</button>
+    <div class="topbar-title" id="home-grade"></div>
+    <div class="points-badge">★ <span id="home-points">0</span></div>
+  </div>
+  <div class="home-body">
+    <div class="chara-panel">
+      <div class="chara-big" id="home-chara"></div>
+      <div class="chara-name" id="home-chara-name"></div>
+      <div class="exp-bar"><div class="exp-fill" id="home-exp-fill"></div></div>
+      <div class="exp-text" id="home-exp-text"></div>
+    </div>
+    <div class="menu-panel">
+      <div class="grade-tabs" id="grade-tabs"></div>
+      <div class="sec-row">
+        <button class="sec-btn" id="sec-calc">けいさん</button>
+        <button class="sec-btn" id="sec-apply">いろいろな もんだい</button>
+        <div class="tab-note" id="tab-note"></div>
+      </div>
+      <div class="unit-grid" id="unit-grid"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3. ドリル画面 -->
+<section id="screen-drill" class="screen">
+  <div class="topbar">
+    <button class="small-btn" id="drill-quit">やめる</button>
+    <div class="topbar-title"><span id="drill-count">1</span> / 10 もんめ</div>
+    <div class="points-badge">○ <span id="drill-correct">0</span></div>
+  </div>
+  <div class="drill-body">
+    <div class="question-panel">
+      <div class="progress" id="drill-progress"></div>
+      <div class="question" id="drill-question"></div>
+      <div class="answer-row">
+        <span class="answer-side" id="drill-prefix"></span>
+        <div class="answer-box" id="drill-answer"></div>
+        <span class="answer-side" id="drill-unit"></span>
+      </div>
+      <div class="hint" id="drill-hint"></div>
+      <div class="guide" id="drill-guide"></div>
+    </div>
+    <div class="keypad" id="keypad">
+      <div class="keypad-main">
+        <div class="num-area">
+          <div class="key-row">
+            <button class="key" data-key="7">7</button><button class="key" data-key="8">8</button><button class="key" data-key="9">9</button>
+          </div>
+          <div class="key-row">
+            <button class="key" data-key="4">4</button><button class="key" data-key="5">5</button><button class="key" data-key="6">6</button>
+          </div>
+          <div class="key-row">
+            <button class="key" data-key="1">1</button><button class="key" data-key="2">2</button><button class="key" data-key="3">3</button>
+          </div>
+          <div class="key-row">
+            <button class="key key-zero" data-key="0">0</button><button class="key key-del" data-key="del">けす</button>
+          </div>
+        </div>
+        <!-- 小数点・あまり・ぶんの・と のボタン（問題によって出る） -->
+        <div class="sp-col" id="sp-col"></div>
+      </div>
+      <div class="key-row ok-row">
+        <button class="key key-ok" data-key="ok">こたえる</button>
+      </div>
+    </div>
+  </div>
+  <!-- せいかい／ざんねん の表示 -->
+  <div class="feedback" id="feedback">
+    <div class="feedback-box">
+      <div class="feedback-mark" id="feedback-mark"></div>
+      <div class="feedback-text" id="feedback-text"></div>
+      <button class="big-btn" id="feedback-next">つぎへ</button>
+    </div>
+  </div>
+</section>
+
+<!-- 4. けっか画面 -->
+<section id="screen-result" class="screen">
+  <div class="result-body">
+    <div class="result-left">
+      <div class="result-score" id="result-score"></div>
+      <div class="result-msg" id="result-msg"></div>
+      <div class="result-pt" id="result-pt"></div>
+      <div class="result-buttons">
+        <button class="big-btn" id="result-again">もういちど</button>
+        <button class="big-btn sub-btn" id="result-home">ホームへ</button>
+      </div>
+    </div>
+    <div class="result-right">
+      <div class="evolve-msg" id="result-evolve"></div>
+      <div class="chara-big" id="result-chara"></div>
+      <div class="chara-name" id="result-chara-name"></div>
+    </div>
+  </div>
+</section>
+
+<script src="characters.js"></script>
+<script src="problems.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
