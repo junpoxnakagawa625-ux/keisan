@@ -450,6 +450,91 @@ var PROBLEMS = (function () {
   };
   for (var ga = 1; ga <= 6; ga++) for (var ia = 0; ia < APPLY[ga].length; ia++) { APPLY[ga][ia].cat = 'apply'; UNITS[ga].push(APPLY[ga][ia]); }
 
+  // =====================================================================
+  //  問題のパターンを ふやす（あとから足した パターン）
+  //  単元の id ごとに、問題をつくる関数を足しています。
+  // =====================================================================
+  var EXTRA = {
+    '1a': [function () { var a = rand(1, 9); return rand(0, 1) ? Q(a + PLUS + '0', N(a)) : Q('0' + PLUS + a, N(a)); }],
+    '1b': [function () { var a = rand(1, 9); return Q('10' + MINUS + a, N(10 - a)); },
+           function () { var a = rand(1, 10); return Q(a + MINUS + '0', N(a)); }],
+    '1w': [function () { var a = rand(2, 8), b = rand(2, 8); return W('まえから ' + a + 'ばんめに たって います。うしろから かぞえると ' + b + 'ばんめ です。ぜんぶで なんにん ならんで いますか。', N(a + b - 1), 'にん'); },
+           function () { var a = rand(5, 15), b = rand(1, a - 1); return W('バスに ' + a + 'にん のって います。' + b + 'にん おりると、なんにんに なりますか。', N(a - b), 'にん'); }],
+    '1n': [function () { var a = rand(20, 99), b; do { b = rand(20, 99); } while (a === b); return W(a + ' と ' + b + ' では、どちらが おおきい？ おおきい ほうの かずを こたえよう。', N(Math.max(a, b))); },
+           function () { var a = rand(2, 10); return W('10が ' + a + 'こで いくつ？', N(a * 10)); }],
+    '2a': [function () { var a = rand(11, 39), b = rand(11, 39), c = rand(2, 9); return Q(a + PLUS + b + PLUS + c, N(a + b + c)); }],
+    '2b': [function () { var a = rand(11, 99); return Q('100' + MINUS + a, N(100 - a)); }],
+    '2c': [function () { var a = rand(1, 8), b = rand(1, 9 - a); return Q((a * 100) + PLUS + (b * 100), N((a + b) * 100)); },
+           function () { var a = rand(3, 9), b = rand(1, a - 1); return Q((a * 100) + MINUS + (b * 100), N((a - b) * 100)); },
+           function () { var a = rand(3, 9), b = rand(11 - a, 9); return Q((a * 10) + PLUS + (b * 10), N((a + b) * 10)); }],
+    '2d': [function () { var a = rand(2, 9), b = rand(2, 9); return E(a + ' × □ = ' + (a * b), N(b)); }],
+    '2w': [function () { var a = rand(3, 9), b = rand(2, 5); return W(a + '人に あめを ' + b + 'こずつ くばります。あめは ぜんぶで 何こ いりますか。', N(a * b), 'こ'); },
+           function () { var a = rand(8, 15) * 10, b = rand(3, 9) * 10; return W(a + '円の ノートと ' + b + '円の えんぴつを かいます。あわせて 何円ですか。', N(a + b), '円'); },
+           function () { var a = rand(20, 40), b = rand(5, 15), c = rand(5, 20); return W('シールが ' + a + 'まい ありました。' + b + 'まい つかって、' + c + 'まい もらいました。シールは 何まいに なりましたか。', N(a - b + c), 'まい'); }],
+    '2u': [function () { var a = rand(2, 30); return W(a + 'cm は 何mm ですか。', N(a * 10), 'mm'); },
+           function () { var a = rand(2, 9); return W(a + 'm は 何cm ですか。', N(a * 100), 'cm'); },
+           function () { var a = rand(2, 9); return W(a + 'L は 何dL ですか。', N(a * 10), 'dL'); },
+           function () { var a = rand(2, 9); return W((a * 100) + 'mL は 何dL ですか。', N(a), 'dL'); }],
+    '2t': [function () { var a = rand(2, 5); return W(a + '時間は 何分ですか。', N(a * 60), '分'); },
+           function () { var a = rand(7, 11), b = rand(1, 6); return W('午前' + a + '時から 午後' + b + '時までは 何時間ですか。', N(12 - a + b), '時間'); }],
+    '2n': [function () { var a = rand(100, 899); return W(a + ' より 100 大きい 数は？', N(a + 100)); },
+           function () { var a = rand(1, 9) * 100 - 1; return W(a + ' の つぎの 数は？', N(a + 1)); }],
+    '3b': [function () { var a = rand(2, 9), b = rand(2, 9); return Q((a * 10) + TIMES + b, N(a * b * 10)); },
+           function () { var a = rand(2, 9), b = rand(2, 9); return Q((a * 100) + TIMES + b, N(a * b * 100)); }],
+    '3d': [function () { var d = rand(2, 9), q = rand(1, 3); return Q((d * q * 10) + DIV + d, N(q * 10)); },
+           function () { var a = rand(2, 9); return rand(0, 1) ? Q('0' + DIV + a, N(0)) : Q(a + DIV + '1', N(a)); }],
+    '3f': [function () { var a = rand(2, 9), b = rand(1, 9); return Q(a + MINUS + fmt(b * 100), M(a * 1000 - b * 100)); }],
+    '3w': [function () { var b = rand(2, 9), k = rand(3, 9); return W((b * k) + 'cm の テープを ' + b + 'cm ずつ 切ると、何本 できますか。', N(k), '本'); },
+           function () { var a = rand(12, 25), b = rand(3, 8); return W('1ふくろ ' + a + 'こ入りの あめが ' + b + 'ふくろ あります。あめは 何こですか。', N(a * b), 'こ'); },
+           function () { var b = rand(3, 8), q = rand(3, 9), r = rand(1, b - 1); return W('おり紙が ' + (b * q + r) + 'まい あります。1人に ' + b + 'まいずつ 配ると、何人に 配れて 何まい あまりますか。', R(q, r), '', ['r']); }],
+    '3u': [function () { var a = rand(2, 9); return W(a + 'km は 何m ですか。', N(a * 1000), 'm'); },
+           function () { var a = rand(2, 9); return W(a + 'kg は 何g ですか。', N(a * 1000), 'g'); }],
+    '3t': [function () { var a = rand(2, 5); return W(a + '分は 何秒ですか。', N(a * 60), '秒'); }],
+    '3n': [function () { var a = rand(10, 60), b = rand(10, 39); return W(a + '万 + ' + b + '万 は 何万ですか。', N(a + b), '万'); },
+           function () { var a = rand(2, 9); return W((a * 1000) + '万は、1000万を 何こ 集めた 数ですか。', N(a), 'こ'); }],
+    '3box': [function () { var a = rand(10, 50), c = a + rand(10, 50); return E(c + ' − □ = ' + a, N(c - a)); },
+             function () { var d = rand(2, 9), q = rand(2, 9); return E((d * q) + ' ÷ □ = ' + q, N(d)); }],
+    '4w': [function () { var b = rand(3, 9), q = rand(5, 15), r = rand(1, b - 1); return W('あめが ' + (b * q + r) + 'こ あります。' + b + '人で 同じ数ずつ 分けると、1人 何こに なって 何こ あまりますか。', R(q, r), '', ['r']); },
+           function () { var a = randNot10(11, 39), b = randNot10(11, 39); return W(fmt(a * 100) + 'm の ひもと ' + fmt(b * 100) + 'm の ひもを つなぐと、何m に なりますか。（つなぎ目の 長さは 考えません）', M((a + b) * 100), 'm', ['.']); }],
+    '4r': [function () { var a = rand(2, 9); return W('四捨五入して 千の位までの がい数に すると ' + (a * 1000) + ' に なる 整数のうち、いちばん 大きい 数は？', N(a * 1000 + 499)); },
+           function () { var a = rand(1000, 4999), b = rand(1000, 4999); return W(a + ' と ' + b + ' を、それぞれ 四捨五入して 百の位までの がい数に してから たすと？', N(Math.round(a / 100) * 100 + Math.round(b / 100) * 100)); }],
+    '4m': [function () { var a = rand(2, 9); return W(a + 'a は 何m² ですか。', N(a * 100), 'm²'); },
+           function () { var a = rand(6, 12), b = rand(6, 12), c = rand(2, Math.min(a, b) - 2); return W('たて ' + a + 'cm、よこ ' + b + 'cm の 長方形から、1辺 ' + c + 'cm の 正方形を 切りとりました。のこりの 面積は？', N(a * b - c * c), 'cm²'); }],
+    '4k': [function () { var m = rand(1, 11) * 5; return W('時計の 長い はりは、' + m + '分間で 何度 回りますか。', N(m * 6), '°'); }],
+    '5w': [function () { var x = pick([5, 15, 25, 4, 8, 12]) , p; if (x % 5 === 0) { p = x * rand(2, 9) * 4; } else { p = x * rand(5, 20) * 5; } return W(fmt(x * 100) + 'm で ' + (p) + '円の リボンが あります。このリボン 1m の ねだんは 何円ですか。', N(p / x * 10), '円'); }],
+    '5area': [function () { var a = rand(3, 12), h = rand(3, 12); if (a * h % 2) a++; return W('底辺が ' + a + 'cm で、面積が ' + (a * h / 2) + 'cm² の 三角形の 高さは 何cm ですか。', N(h), 'cm'); }],
+    '5v': [function () { var a = rand(100, 900); return W(a + 'cm³ は 何mL ですか。', N(a), 'mL'); },
+           function () { var a = rand(1, 9); return W(a + 'm³ は 何L ですか。', N(a * 1000), 'L'); },
+           function () { var a = rand(1, 5) * 10, b = rand(1, 5) * 10, c = rand(1, 5) * 10; return W('内のりが たて ' + a + 'cm、よこ ' + b + 'cm、深さ ' + c + 'cm の 水そうに 入る 水は 何L ですか。', M(a * b * c), 'L', ['.']); }],
+    '5m': [function () { var a, b; do { a = rand(2, 9); b = rand(2, 9); } while (a === b); return W(a + ' と ' + b + ' の 公倍数の うち、小さい ほうから 3番目の 数は？', N(a * b / gcd(a, b) * 3)); }],
+    '5h': [function () { var n = rand(3, 8), avg = rand(50, 90); return W(n + '人の テストの 平均点は ' + avg + '点です。' + n + '人の 合計は 何点ですか。', N(n * avg), '点'); }],
+    '5s': [function () { var k = rand(1, 10); return W('時速 ' + (k * 36) + 'km は、秒速 何m ですか。', N(k * 10), 'm'); }],
+    '5p': [function () { var a = rand(5, 30) * 100, b = pick([10, 20, 25, 30, 50]); return W('原価 ' + a + '円の 品物に、' + b + '% の りえきを 見こんで 定価を つけます。定価は 何円ですか。', N(a * (100 + b) / 100), '円'); },
+           function () { var a = rand(1, 9); return W('0.' + a + ' を 歩合で 表すと 何割ですか。', N(a), '割'); }],
+    '5circ': [function () { var r = rand(1, 10); return W('半径 ' + r + 'cm の 円を 半分に した 図形の、曲線の 部分の 長さは 何cm ですか。（円周率は 3.14）', M(r * PI), 'cm'); }],
+    '6x': [function () { var a = rand(2, 9), c = rand(2, 12), b = rand(1, a * c - 1); return E(a + ' × x − ' + b + ' = ' + (a * c - b), N(c), 'x ='); }],
+    '6e': [function () { var r = rand(11, 15); return W('半径 ' + r + 'cm の 円の 面積は 何cm² ですか。（円周率は 3.14）', M(r * r * PI), 'cm²'); },
+           function () { var r = rand(2, 12); return W('半径 ' + r + 'cm の 円を 4等分した おうぎ形の 面積は 何cm² ですか。（円周率は 3.14）', M(r * r * PI / 4), 'cm²'); }],
+    '6v': [function () { var r = rand(1, 5), h = rand(2, 10); return W('底面の 直径が ' + (2 * r) + 'cm、高さが ' + h + 'cm の 円柱の 体積は？（円周率は 3.14）', M(r * r * PI * h), 'cm³'); }],
+    '6r': [function () { var a, b; do { a = rand(1, 9); b = rand(2, 9); } while (a === b || gcd(a, b) !== 1); var k = rand(2, 9); return W((a * k) + ' : ' + (b * k) + ' を かんたんな 比に すると、□ : ' + b + ' です。□は？', N(a)); }],
+    '6case': [function () { var n = rand(3, 7); return W(n + '種類の くだものから、2種類を 選んで ジュースを 作ります。組み合わせは 何通りですか。', N(n * (n - 1) / 2), '通り'); }],
+    '6d': [function () { var n = 5, avg = rand(10, 30), list = [], s = 0, i, last; do { list = []; s = 0; for (i = 0; i < n - 1; i++) { list.push(avg + rand(-6, 6)); s += list[i]; } last = avg * n - s; } while (last < 1); list.push(last); shuffle(list); return W(list.join('、') + ' の 平均値は？', N(avg)); }]
+  };
+  (function () {
+    for (var id in EXTRA) {
+      var found = null;
+      for (var g = 1; g <= 6 && !found; g++) for (var i = 0; i < UNITS[g].length; i++) if (UNITS[g][i].id === id) found = UNITS[g][i];
+      if (!found) throw new Error('EXTRA の id が見つかりません: ' + id);
+      found.gen = (function (orig, extras) {
+        return function () {
+          // 足したパターンは、だいたい 4割くらいの わりあいで出ます
+          if (Math.random() < extras.length / (extras.length + 4)) return extras[rand(0, extras.length - 1)]();
+          return orig();
+        };
+      })(found.gen, EXTRA[id]);
+    }
+  })();
+
   // 各学年に「まぜまぜ」をつける（けいさん用と、いろいろな もんだい用）
   for (var g = 1; g <= 6; g++) {
     (function (list, g) {

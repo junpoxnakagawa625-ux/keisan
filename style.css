@@ -416,3 +416,51 @@ button {
 @media (orientation: portrait) {
   .fb-bubble { left: 20%; }
 }
+
+/* レベル・クレジット */
+.lv { display: block; text-align: center; font-size: 0.75em; color: #e07b00; }
+.evolve-msg.levelup { color: #ff9800; font-size: 6vh; }
+.credit { position: absolute; bottom: 1.2vh; left: 0; right: 0; text-align: center; font-size: 2.2vh; color: #b8a88f; }
+@media (orientation: portrait) {
+  .credit { font-size: 2.6vw; padding: 0 4vw; }
+  .evolve-msg.levelup { font-size: 7vw; }
+  .chara-panel .chara-name { font-size: 4.2vw; }
+  .chara-panel .lv { display: inline; margin-left: 2vw; }
+}
+
+/* 上のバーの文字を1行に */
+.small-btn, .sound-btn, .topbar-title, .points-badge { white-space: nowrap; }
+@media (orientation: portrait) {
+  .topbar .small-btn { font-size: 3.8vw; padding: 1vh 2.5vw; }
+  .topbar .sound-btn { font-size: 3.4vw; padding: 1vh 2vw; }
+  .topbar .points-badge { font-size: 4.2vw; min-width: 0; padding: 0.8vh 2.5vw; }
+  .topbar-title { font-size: 4.6vw; }
+  .tb-grade { display: none; }
+}
+
+/* ===== 問題の数・ミニゲームボタン（ホーム） ===== */
+.chara-panel .chara-big { width: 30vh; height: 30vh; }
+.qcount-row { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; margin-top: 1.6vh; }
+.qn-label { font-size: 2.6vh; font-weight: bold; color: #8a6a3a; margin-right: 0.8vw; white-space: nowrap; }
+.qn-btn { width: 7.5vh; height: 6vh; margin: 0 0.4vw; border-radius: 3vh; font-size: 3.2vh; font-weight: bold; background: #fff; color: #8a6a3a; border: 0.4vh solid #ffb84d; }
+.qn-btn.on { background: #ffb84d; color: #fff; }
+.game-btn { margin-top: 1.6vh; height: 7.5vh; padding: 0 3vw; border-radius: 4vh; font-size: 3.4vh; font-weight: bold; color: #fff; background: #7e57c2; box-shadow: 0 0.6vh 0 #4d2c91; white-space: nowrap; }
+.game-btn:active { -webkit-transform: translateY(0.5vh); transform: translateY(0.5vh); box-shadow: 0 0.1vh 0 #4d2c91; }
+.progress.many .dot { width: 2vh; height: 2vh; margin: 0 0.3vh; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .chara-panel .chara-big { width: 24vh; height: 24vh; }
+  .qn-label { font-size: 3.6vh; }
+  .qn-btn { height: 8vh; width: 10vh; font-size: 4.2vh; }
+  .game-btn { height: 9.5vh; font-size: 4.4vh; }
+}
+@media (orientation: portrait) {
+  .chara-panel { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-flex-direction: row; flex-direction: row; -webkit-justify-content: center; justify-content: center; }
+  .chara-panel .chara-big { width: 10vh; height: 10vh; }
+  .chara-panel > .chara-name, .chara-panel > .exp-bar, .chara-panel > .exp-text { -webkit-flex: 0 0 100%; flex: 0 0 100%; text-align: center; }
+  .chara-panel > .exp-bar { -webkit-flex: 0 0 70%; flex: 0 0 70%; }
+  .qcount-row { margin-top: 0.8vh; margin-right: 3vw; }
+  .qn-label { font-size: 3.4vw; }
+  .qn-btn { width: 10vw; height: 4.6vh; font-size: 4vw; border-width: 0.3vh; }
+  .game-btn { margin-top: 0.8vh; height: 4.6vh; font-size: 3.8vw; padding: 0 3.5vw; box-shadow: 0 0.4vh 0 #4d2c91; }
+  .progress.many .dot { width: 3.4vw; height: 3.4vw; margin: 0 0.4vw; }
+}

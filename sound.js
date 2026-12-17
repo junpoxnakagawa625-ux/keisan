@@ -80,6 +80,44 @@ var SOUND = (function () {
       t += d + 0.03;
     }
   }
+  // ---------- 録音した声（voices.js）を鳴らす ----------
+  // text: セリフ / rate: 速さと高さ / pitch: 声がないときの、ぷにぷに声の高さ
+  var voiceCache = {}, lastVoice = null;
+  function b64ToBuffer(b64) {
+    var bin = atob(b64), len = bin.length, buf = new Uint8Array(len);
+    for (var i = 0; i < len; i++) buf[i] = bin.charCodeAt(i);
+    return buf.buffer;
+  }
+  function say(text, rate, pitch) {
+    var c = getCtx(); if (!c) return;
+    var b64 = window.VOICES && window.VOICES[text];
+    if (!b64 || !c.decodeAudioData || !window.atob) { voice(pitch, text); return; }
+    function play(buffer) {
+      try {
+        if (lastVoice) { try { lastVoice.stop(0); } catch (e) {} }
+        var src = c.createBufferSource(), g = c.createGain();
+        src.buffer = buffer;
+        src.playbackRate.value = rate || 1;
+        g.gain.value = 0.9;
+        src.connect(g); g.connect(c.destination);
+        src.start(0);
+        lastVoice = src;
+      } catch (e) {}
+    }
+    if (voiceCache[text]) { play(voiceCache[text]); return; }
+    try {
+      var p = c.decodeAudioData(b64ToBuffer(b64),
+        function (buf) { voiceCache[text] = buf; play(buf); },
+        function () { voice(pitch, text); });
+      if (p && p['catch']) p['catch'](function () {});
+    } catch (e) { voice(pitch, text); }
+  }
+  function levelup() {          // レベルアップ（ピロリン♪）
+    tone(880, 0, 0, 0.1, 'triangle', 0.25);
+    tone(1175, 0, 0.1, 0.1, 'triangle', 0.25);
+    tone(1760, 0, 0.2, 0.35, 'triangle', 0.25);
+  }
+
   function eggKnock() {         // たまごのとき（コトコト）
     tone(320, 220, 0, 0.07, 'triangle', 0.25);
     tone(300, 200, 0.16, 0.07, 'triangle', 0.25);
@@ -92,6 +130,7 @@ var SOUND = (function () {
     if (enabled) tap();
   }
 
-  return { correct: correct, wrong: wrong, tap: tap, fanfare: fanfare, evolve: evolve,
-           voice: voice, eggKnock: eggKnock, isOn: isOn, setOn: setOn };
+  return { correct: correct, wrong: wrong, tap: tap, fanfare: fanfare, evolve: evolve, levelup: levelup,
+           voice: voice, say: say, eggKnock: eggKnock, isOn: isOn, setOn: setOn,
+           beep: function (f, to, dur, type, vol) { if (enabled) tone(f, to, 0, dur, type, vol); } };
 })();

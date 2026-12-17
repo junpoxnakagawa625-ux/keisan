@@ -10,6 +10,7 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="games.css">
 </head>
 <body>
 
@@ -21,15 +22,16 @@
   <div class="grade-row">
     <button class="grade-btn g4" data-grade="4">
       <div class="grade-chara" id="sel-chara-4"></div>
-      <div class="grade-name">4ねんせい</div>
+      <div class="grade-name" id="sel-name-4">りんたろう</div>
       <div class="grade-pt" id="sel-pt-4"></div>
     </button>
     <button class="grade-btn g2" data-grade="2">
       <div class="grade-chara" id="sel-chara-2"></div>
-      <div class="grade-name">2ねんせい</div>
+      <div class="grade-name" id="sel-name-2">あやと</div>
       <div class="grade-pt" id="sel-pt-2"></div>
     </button>
   </div>
+  <p class="credit">ぷにまるの声：HTS Voice "Mei"（© Nagoya Institute of Technology, CC BY 3.0）をもとに作成</p>
 </section>
 
 <!-- 2. ホーム画面（キャラと メニュー） -->
@@ -49,6 +51,11 @@
       <div class="chara-name" id="home-chara-name"></div>
       <div class="exp-bar"><div class="exp-fill" id="home-exp-fill"></div></div>
       <div class="exp-text" id="home-exp-text"></div>
+      <div class="qcount-row" id="qcount-row">
+        <span class="qn-label">もんだいの かず</span>
+        <button class="qn-btn" data-qn="5">5</button><button class="qn-btn" data-qn="10">10</button><button class="qn-btn" data-qn="20">20</button>
+      </div>
+      <button class="game-btn" id="home-games">ミニゲームで あそぶ</button>
     </div>
     <div class="menu-panel">
       <div class="grade-tabs" id="grade-tabs"></div>
@@ -66,7 +73,7 @@
 <section id="screen-drill" class="screen">
   <div class="topbar">
     <button class="small-btn" id="drill-quit">やめる</button>
-    <div class="topbar-title"><span id="drill-count">1</span> / 10 もんめ</div>
+    <div class="topbar-title"><span id="drill-count">1</span> / <span id="drill-total">10</span> もんめ</div>
     <div class="points-badge">○ <span id="drill-correct">0</span></div>
   </div>
   <div class="drill-body">
@@ -142,9 +149,46 @@
   </div>
 </section>
 
+<!-- 5. ミニゲームを えらぶ画面 -->
+<section id="screen-games" class="screen">
+  <div class="topbar">
+    <button class="small-btn" id="games-back">← もどる</button>
+    <div class="topbar-title">ミニゲーム</div>
+    <div class="topbar-right"><div class="points-badge">★ <span id="games-points">0</span></div></div>
+  </div>
+  <div class="games-body">
+    <div class="games-grid" id="games-grid"></div>
+    <p class="games-note">ポイントは、もんだいを とくと たまるよ。つかっても ぷにまるは ちいさく ならないよ。</p>
+  </div>
+</section>
+
+<!-- 6. ミニゲームを あそぶ画面 -->
+<section id="screen-game" class="screen">
+  <div class="topbar">
+    <button class="small-btn" id="game-back">← やめる</button>
+    <div class="topbar-title" id="game-title"></div>
+    <div class="topbar-right"><div class="points-badge">★ <span id="game-points">0</span></div></div>
+  </div>
+  <div class="game-area" id="game-area"></div>
+</section>
+
+<!-- かくにん用の まど -->
+<div class="modal" id="modal">
+  <div class="modal-box">
+    <div class="modal-text" id="modal-text"></div>
+    <div class="modal-btns" id="modal-btns"></div>
+  </div>
+</div>
+
 <script src="characters.js"></script>
 <script src="problems.js"></script>
+<script src="voices.js"></script>
 <script src="sound.js"></script>
 <script src="app.js"></script>
+<script src="games.js"></script>
+<script src="game-care.js"></script>
+<script src="game-quest.js"></script>
+<script src="game-puzzle.js"></script>
+<script src="game-shoot.js"></script>
 </body>
 </html>

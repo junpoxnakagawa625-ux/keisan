@@ -7,12 +7,18 @@
   'use strict';
 
   // ===== 設定（ここの数字を変えると調整できます） =====
-  var QUESTIONS_PER_ROUND = 10;  // 1回の問題数
+  var QUESTION_COUNTS = [5, 10, 20]; // えらべる 1回の問題数
+  var DEFAULT_COUNT = 10;           // さいしょの 1回の問題数
   var POINT_PER_CORRECT = 10;    // 1問正解でもらえるポイント
-  var BONUS_PERFECT = 20;        // 全問正解のボーナス
+  var BONUS_PER_QUESTION = 2;    // 全問正解のボーナス（問題数 × この数。10問なら 20）
   var MAX_INPUT = 8;             // 入力できる文字数
   var STORE_PREFIX = 'keisan-v1-grade';
   var KEY_LABEL = { '.': '.', 'r': 'あまり', 'f': 'ぶんの', 't': 'と' };
+  // 子どもの名前（学年ごと）。名前を変えたいときは、ここを書きかえます
+  var PLAYER_NAMES = { '2': 'あやと', '4': 'りんたろう' };
+  var LEVEL_STEP = 100;          // 何ポイントごとにレベルが1つ上がるか
+  // 前の版の進化の目安（前の版で進化した姿を、そのまま残すために使います）
+  var OLD_STAGE_NEEDS = [0, 30, 150, 400, 800];
 
   // ===== 保存（タブレットの中だけに保存） =====
   function defaultData() {
@@ -26,8 +32,25 @@
     if (!d.best) d.best = {};
     if (!d.tab) d.tab = +grade;
     if (!d.sec) d.sec = 'calc';
+    if (QUESTION_COUNTS.indexOf(d.qcount) < 0) d.qcount = DEFAULT_COUNT;
+    // さいこう記録を「10問中いくつ」から「何点（100点まんてん）」に変える
+    if (d.bestV !== 2) {
+      for (var b in d.best) d.best[b] = Math.round(d.best[b] * 10);
+      d.bestV = 2;
+    }
+    if (!d.wear) d.wear = {};
     if (!findChara(d.current)) d.current = CHARACTERS[0].id;
     if (!d.exp[d.current]) d.exp[d.current] = 0;
+    // reached: これまでに進化した いちばん大きい段階（あとから目安を変えても、もどらないように）
+    if (!d.reached) {
+      d.reached = {};
+      for (var id in d.exp) {
+        var st = 0;
+        for (var i = 0; i < OLD_STAGE_NEEDS.length; i++) if (d.exp[id] >= OLD_STAGE_NEEDS[i]) st = i;
+        d.reached[id] = st;
+      }
+      saveData(grade, d);
+    }
     return d;
   }
   function saveData(grade, d) {
@@ -44,13 +67,21 @@
     for (var i = 0; i < chara.stages.length; i++) if (exp >= chara.stages[i].need) st = i;
     return st;
   }
+  // いまの段階（ポイントの段階と、これまでに進化した段階の大きいほう）
+  function curStage(d, c) {
+    var st = stageOf(c, d.exp[c.id] || 0), r = (d.reached && d.reached[c.id]) || 0;
+    return Math.max(st, Math.min(r, c.stages.length - 1));
+  }
+  function levelOf(d, c) { return Math.floor((d.exp[c.id] || 0) / LEVEL_STEP) + 1; }
   function renderChara(el, d) {
     var c = findChara(d.current);
-    var st = stageOf(c, d.exp[c.id] || 0);
-    el.innerHTML = c.draw(st);
+    var st = curStage(d, c);
+    el.innerHTML = c.draw(st, d.wear);
     return { chara: c, stage: st };
   }
-  function charaLabel(c, st) { return c.name + '（' + c.stages[st].title + '）'; }
+  function charaLabel(c, st, d) {
+    return c.name + '（' + c.stages[st].title + '）<span class="lv">Lv.' + levelOf(d, c) + '</span>';
+  }
 
   // ===== 式の表示（[2/5] を縦の分数にする） =====
   function fracHtml(n, d) {
@@ -81,14 +112,14 @@
   // keep が true なら、ふきだしを消さずに残す
   function speak(kind, bubbleId, keep) {
     var c = findChara(state.data.current);
-    var st = stageOf(c, state.data.exp[c.id] || 0);
+    var st = curStage(state.data, c);
     var lines = c.lines || {}, text;
     if (st === 0) {
       text = pickLine(lines.egg || ['……']);
       SOUND.eggKnock();
     } else {
       text = pickLine(lines[kind] || ['♪']);
-      SOUND.voice((c.voice && c.voice[st]) || 800, text);
+      SOUND.say(text, (c.voiceRate && c.voiceRate[st]) || 1, (c.voice && c.voice[st]) || 800);
     }
     var el = $(bubbleId);
     if (!el) return;
@@ -144,6 +175,7 @@
       var d = loadData(g);
       renderChara($('sel-chara-' + g), d);
       $('sel-pt-' + g).textContent = '★ ' + d.points;
+      $('sel-name-' + g).textContent = PLAYER_NAMES[g];
     });
     show('select');
   }
@@ -151,15 +183,16 @@
   // ----- ホーム -----
   function showHome() {
     var d = state.data;
-    $('home-grade').textContent = state.grade + 'ねんせい';
+    $('home-grade').innerHTML = PLAYER_NAMES[state.grade] + '<span class="tb-grade">（' + state.grade + '年）</span>';
     $('home-points').textContent = d.points;
     var r = renderChara($('home-chara'), d);
-    $('home-chara-name').textContent = charaLabel(r.chara, r.stage);
+    $('home-chara-name').innerHTML = charaLabel(r.chara, r.stage, d);
     var exp = d.exp[r.chara.id] || 0;
     var next = r.chara.stages[r.stage + 1];
     if (next) {
       var base = r.chara.stages[r.stage].need;
       var pct = Math.floor((exp - base) / (next.need - base) * 100);
+      pct = Math.max(0, Math.min(100, pct));
       $('home-exp-fill').style.width = pct + '%';
       $('home-exp-text').textContent = 'つぎの しんかまで あと ' + (next.need - exp);
     } else {
@@ -167,7 +200,15 @@
       $('home-exp-text').textContent = 'さいごまで そだったよ！';
     }
     renderTabs();
+    renderCount();
     show('home');
+  }
+
+  function renderCount() {
+    var list = document.querySelectorAll('[data-qn]');
+    for (var i = 0; i < list.length; i++) {
+      list[i].className = 'qn-btn' + (+list[i].getAttribute('data-qn') === state.data.qcount ? ' on' : '');
+    }
   }
 
   function renderTabs() {
@@ -189,8 +230,8 @@
     html = '';
     for (var i = 0; i < units.length; i++) {
       var u = units[i], best = d.best[u.id], b = '';
-      if (best === QUESTIONS_PER_ROUND) b = '<span class="u-best perfect">★ まんてん</span>';
-      else if (best !== undefined) b = '<span class="u-best">さいこう ' + best + '/' + QUESTIONS_PER_ROUND + '</span>';
+      if (best === 100) b = '<span class="u-best perfect">★ まんてん</span>';
+      else if (best !== undefined) b = '<span class="u-best">さいこう ' + best + 'てん</span>';
       html += '<button class="unit-btn c' + (i % 4) + (u.mix ? ' mix' : '') + '" data-unit="' + u.id + '"><span class="u-label">' + u.label + '</span>' + b + '</button>';
     }
     $('unit-grid').innerHTML = html;
@@ -202,7 +243,8 @@
     state.unit = unitId;
     state.questions = [];
     var used = {}, tries = 0;
-    while (state.questions.length < QUESTIONS_PER_ROUND && tries < 500) {
+    var total = state.data.qcount || DEFAULT_COUNT;
+    while (state.questions.length < total && tries < 1000) {
       tries++;
       var item = PROBLEMS.makeOne(unitId);
       if (used[item.text]) continue;
@@ -212,7 +254,8 @@
     state.index = 0;
     state.correct = 0;
     var c = findChara(state.data.current);
-    state.stageBefore = stageOf(c, state.data.exp[c.id] || 0);
+    state.stageBefore = curStage(state.data, c);
+    state.levelBefore = levelOf(state.data, c);
     renderChara($('fb-chara'), state.data);
     show('drill');
     showQuestion();
@@ -234,6 +277,7 @@
     state.input = '';
     state.busy = false;
     $('drill-count').textContent = state.index + 1;
+    $('drill-total').textContent = state.questions.length;
     $('drill-correct').textContent = state.correct;
     var qEl = $('drill-question'), len = plainLength(item.text);
     if (item.word) {
@@ -260,6 +304,7 @@
       p += '<span class="' + cls + '"></span>';
     }
     $('drill-progress').innerHTML = p;
+    $('drill-progress').className = 'progress' + (state.questions.length > 10 ? ' many' : '');
     $('feedback').className = 'feedback';
     hideBubble('fb-bubble');
   }
@@ -317,7 +362,7 @@
       fb.className = 'feedback show';
       SOUND.correct();
       speakLater(450, 'correct', 'fb-bubble', true);
-      setTimeout(nextQuestion, 1400);
+      setTimeout(nextQuestion, 1600);
     } else {
       $('feedback-mark').textContent = '×';
       $('feedback-mark').className = 'feedback-mark bad';
@@ -342,44 +387,52 @@
   function finishDrill() {
     var d = state.data;
     var gained = state.correct * POINT_PER_CORRECT;
-    if (state.correct === state.questions.length) gained += BONUS_PERFECT;
+    var n = state.questions.length, bonus = n * BONUS_PER_QUESTION;
+    var pct = Math.round(state.correct / n * 100);
+    if (state.correct === n) gained += bonus;
     d.points += gained;
     d.exp[d.current] = (d.exp[d.current] || 0) + gained;
+    d.reached[d.current] = curStage(d, findChara(d.current));
     d.plays++;
     d.totalCorrect += state.correct;
-    if (d.best[state.unit] === undefined || state.correct > d.best[state.unit]) d.best[state.unit] = state.correct;
+    if (d.best[state.unit] === undefined || pct > d.best[state.unit]) d.best[state.unit] = pct;
     saveData(state.grade, d);
 
-    var n = state.questions.length;
     $('result-score').innerHTML = '<b>' + state.correct + '</b> / ' + n + ' もん せいかい';
     var msg;
     if (state.correct === n) msg = 'ぜんもん せいかい！ てんさい！';
-    else if (state.correct >= 8) msg = 'すごい！ あと すこし！';
-    else if (state.correct >= 5) msg = 'よく がんばったね！';
+    else if (pct >= 80) msg = 'すごい！ あと すこし！';
+    else if (pct >= 50) msg = 'よく がんばったね！';
     else msg = 'つぎは もっと できるよ！';
     $('result-msg').textContent = msg;
-    $('result-pt').textContent = '★ +' + gained + ' ポイント' + (state.correct === n ? '（ボーナス +' + BONUS_PERFECT + '）' : '');
+    $('result-pt').textContent = '★ +' + gained + ' ポイント' + (state.correct === n ? '（ボーナス +' + bonus + '）' : '');
 
     var r = renderChara($('result-chara'), d);
-    $('result-chara-name').textContent = charaLabel(r.chara, r.stage);
+    $('result-chara-name').innerHTML = charaLabel(r.chara, r.stage, d);
+    var lvNow = levelOf(d, r.chara), kind;
     var ev = $('result-evolve');
     if (r.stage > state.stageBefore) {
       ev.textContent = 'しんか した！';
       ev.className = 'evolve-msg show';
       $('result-chara').className = 'chara-big tappable evolve';
       SOUND.evolve();
-      ev.evolved = true;
+      kind = 'evolve';
+    } else if (lvNow > state.levelBefore) {
+      ev.textContent = 'レベル アップ！ Lv.' + lvNow;
+      ev.className = 'evolve-msg show levelup';
+      $('result-chara').className = 'chara-big tappable';
+      if (state.correct === n) SOUND.fanfare(); else SOUND.levelup();
+      kind = 'levelup';
     } else {
       ev.textContent = '';
       ev.className = 'evolve-msg';
       $('result-chara').className = 'chara-big tappable';
       if (state.correct === n) SOUND.fanfare();
-      ev.evolved = false;
+      kind = pct >= 80 ? 'great' : 'ok';
     }
     hideBubble('result-bubble');
     show('result');
-    if (ev.evolved) speakLater(1400, 'evolve', 'result-bubble');
-    else speakLater(state.correct === n ? 900 : 300, state.correct >= 8 ? 'great' : 'ok', 'result-bubble');
+    speakLater(kind === 'evolve' ? 1400 : state.correct === n ? 1000 : 500, kind, 'result-bubble');
   }
 
   // ===== ボタンのつなぎこみ =====
@@ -411,6 +464,10 @@
       var g = findAttr(e, this, 'data-tab');
       if (g) { state.data.tab = +g; saveData(state.grade, state.data); renderTabs(); }
     });
+    onTap($('qcount-row'), function (e) {
+      var q = findAttr(e, this, 'data-qn');
+      if (q) { SOUND.tap(); state.data.qcount = +q; saveData(state.grade, state.data); renderCount(); }
+    });
     onTap($('sec-calc'), function () { state.data.sec = 'calc'; saveData(state.grade, state.data); renderTabs(); });
     onTap($('sec-apply'), function () { state.data.sec = 'apply'; saveData(state.grade, state.data); renderTabs(); });
     onTap($('unit-grid'), function (e) {
@@ -427,6 +484,7 @@
     });
     onTap($('result-again'), function () { startDrill(state.unit); });
     onTap($('result-home'), showHome);
+    onTap($('home-games'), function () { SOUND.tap(); if (window.GAMES) GAMES.openHub(); });
 
     // パソコンで試すとき用（キーボード入力）
     document.addEventListener('keydown', function (e) {
@@ -451,6 +509,43 @@
       try { navigator.serviceWorker.register('sw.js'); } catch (e) {}
     }
   }
+
+  // ===== ミニゲームから使う 道具（games.js などが使います） =====
+  window.APP = {
+    data: function () { return state.data; },
+    grade: function () { return state.grade; },
+    name: function () { return PLAYER_NAMES[state.grade]; },
+    save: function () { saveData(state.grade, state.data); },
+    // ポイントを つかう（たりなければ false）
+    spend: function (n) {
+      if (state.data.points < n) return false;
+      state.data.points -= n; saveData(state.grade, state.data); return true;
+    },
+    // ポイントを もらう（ゲームのごほうび。そだつ ポイントには ふくめない）
+    gain: function (n) { state.data.points += n; saveData(state.grade, state.data); },
+    charaSvg: function () { var c = findChara(state.data.current); return c.draw(curStage(state.data, c), state.data.wear); },
+    stage: function () { var c = findChara(state.data.current); return curStage(state.data, c); },
+    level: function () { return levelOf(state.data, findChara(state.data.current)); },
+    charaName: function () { var c = findChara(state.data.current); return c.stages[curStage(state.data, c)].title; },
+    speak: speak,
+    // 決まった セリフ以外を しゃべる（録音した声が なければ、ぷにぷに声）
+    say: function (text, bubbleId) {
+      var c = findChara(state.data.current), st = curStage(state.data, c);
+      if (st === 0) SOUND.eggKnock();
+      else SOUND.say(text, (c.voiceRate && c.voiceRate[st]) || 1, (c.voice && c.voice[st]) || 800);
+      var el = bubbleId && $(bubbleId);
+      if (!el) return;
+      el.textContent = st === 0 ? '……' : text;
+      el.className = el.className.replace(/ ?show/g, '') + ' show';
+      clearTimeout(bubbleTimers[bubbleId]);
+      bubbleTimers[bubbleId] = setTimeout(function () { hideBubble(bubbleId); }, 2600);
+    },
+    jump: jump,
+    show: show,
+    home: function () { showHome(); },
+    mathHtml: mathHtml,
+    onTap: onTap
+  };
 
   init();
 })();
