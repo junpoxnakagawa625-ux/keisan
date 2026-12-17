@@ -282,3 +282,60 @@
   .pz-btn.rot { width: 22vw; font-size: 4.6vw; border-radius: 7.5vw; }
   .sh-tip { font-size: 3.6vw; }
 }
+
+/* ===== ホームの ボタン・なまえ ===== */
+.home-btns { display: -webkit-flex; display: flex; margin-top: 1.6vh; }
+.home-btns .game-btn { margin: 0 0.6vw; padding: 0 2.2vw; }
+.friends-btn { background: #26a69a; box-shadow: 0 0.6vh 0 #00695c; }
+.friends-btn:active { box-shadow: 0 0.1vh 0 #00695c; }
+#home-chara-name { cursor: pointer; }
+.pen { display: inline-block; font-size: 0.7em; color: #e07b00; margin-left: 0.5vw; vertical-align: middle; }
+.chara-panel .lv { display: block; }
+.name-input { margin-top: 2vh; width: 60%; font-size: 5vh; text-align: center; padding: 1vh 1vw; border: 0.5vh solid #ffb84d; border-radius: 2vh; color: #5a4630; font-family: inherit; }
+
+/* ===== なかま画面 ===== */
+.charas-body { -webkit-flex: 1; flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 2.5vh 2vw; min-height: 0; }
+.charas-grid { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.cc { -webkit-flex: 0 0 31.3%; flex: 0 0 31.3%; margin: 0 1% 2.5vh; background: #fff; border-radius: 3.5vh; padding: 1.5vh 1vw 2vh; text-align: center; box-shadow: 0 0.8vh 0 #e2cfae; position: relative; }
+.cc.now { background: #fff3d6; box-shadow: 0 0 0 0.6vh #ffb84d, 0 0.8vh 0 #e2cfae; }
+.cc.locked { background: #f7f1e6; }
+.cc-pic { width: 26vh; height: 26vh; margin: 0 auto; }
+.cc-pic svg { width: 100%; height: 100%; }
+.cc-name { font-size: 4vh; font-weight: bold; color: #5a4630; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-kind { font-size: 2.5vh; color: #8a6a3a; margin-top: 0.4vh; }
+.cc-final { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; font-size: 2.4vh; color: #8a6a3a; margin-top: 0.8vh; height: 7vh; }
+.cc-sil { width: 7vh; height: 7vh; margin-right: 0.6vw; display: inline-block; }
+.cc-sil svg { width: 100%; height: 100%; }
+.cc-done { color: #e07b00; font-weight: bold; }
+.cc-btns { display: -webkit-flex; display: flex; -webkit-justify-content: center; justify-content: center; margin-top: 1vh; }
+.cc-btn { height: 7vh; padding: 0 1.4vw; margin: 0 0.4vw; border-radius: 3.5vh; font-size: 2.9vh; font-weight: bold; background: #eee; color: #5a4630; white-space: nowrap; }
+.cc-btn.main { background: #ff9800; color: #fff; box-shadow: 0 0.5vh 0 #c56f00; }
+.cc-btn.on { background: #ffe0a3; color: #c56f00; }
+.cc-btn.buy { background: #26a69a; color: #fff; box-shadow: 0 0.5vh 0 #00695c; padding: 0 3vw; }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .cc-pic { width: 30vh; height: 30vh; }
+  .cc-name { font-size: 5vh; }
+  .cc-kind, .cc-final { font-size: 3.4vh; }
+  .cc-btn { height: 9.5vh; font-size: 3.8vh; }
+  .name-input { font-size: 6vh; }
+}
+@media (orientation: portrait) {
+  .home-btns { margin-top: 0.8vh; }
+  .chara-panel .lv { display: inline; }
+  .pen { margin-left: 1vw; }
+  .charas-body { padding: 1.5vh 2vw; }
+  .cc { -webkit-flex: 0 0 48%; flex: 0 0 48%; border-radius: 4vw; padding: 1vh 1vw 1.4vh; }
+  .cc-pic { width: 28vw; height: 28vw; }
+  .cc-name { font-size: 4.6vw; }
+  .cc-kind { font-size: 3vw; }
+  .cc-final { font-size: 2.8vw; height: 5vh; }
+  .cc-sil { width: 9vw; height: 9vw; }
+  .cc-btns { -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center; }
+  .cc-btn { height: 5vh; font-size: 3.4vw; margin: 0.5vh 0; width: 90%; }
+  .name-input { font-size: 6vw; width: 80%; }
+}
+.charas-body { width: 100%; box-sizing: border-box; -webkit-align-self: stretch; align-self: stretch; }
+.cc { box-sizing: border-box; min-width: 0; }
+.cc-btns { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+.cc-btn { margin-bottom: 0.6vh; }

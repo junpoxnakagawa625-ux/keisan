@@ -55,7 +55,7 @@
         <span class="qn-label">もんだいの かず</span>
         <button class="qn-btn" data-qn="5">5</button><button class="qn-btn" data-qn="10">10</button><button class="qn-btn" data-qn="20">20</button>
       </div>
-      <button class="game-btn" id="home-games">ミニゲームで あそぶ</button>
+      <div class="home-btns"><button class="game-btn" id="home-games">ミニゲーム</button><button class="game-btn friends-btn" id="home-friends">なかま</button></div>
     </div>
     <div class="menu-panel">
       <div class="grade-tabs" id="grade-tabs"></div>
@@ -172,6 +172,16 @@
   <div class="game-area" id="game-area"></div>
 </section>
 
+<!-- 7. なかま（キャラを えらぶ・たまごを かう） -->
+<section id="screen-charas" class="screen">
+  <div class="topbar">
+    <button class="small-btn" id="charas-back">← もどる</button>
+    <div class="topbar-title">なかま</div>
+    <div class="topbar-right"><div class="points-badge">★ <span id="charas-points">0</span></div></div>
+  </div>
+  <div class="charas-body"><div class="charas-grid" id="charas-grid"></div></div>
+</section>
+
 <!-- かくにん用の まど -->
 <div class="modal" id="modal">
   <div class="modal-box">
@@ -186,6 +196,7 @@
 <script src="sound.js"></script>
 <script src="app.js"></script>
 <script src="games.js"></script>
+<script src="charas.js"></script>
 <script src="game-care.js"></script>
 <script src="game-quest.js"></script>
 <script src="game-puzzle.js"></script>

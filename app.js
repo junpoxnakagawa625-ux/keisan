@@ -19,15 +19,24 @@
   var LEVEL_STEP = 100;          // 何ポイントごとにレベルが1つ上がるか
   // 前の版の進化の目安（前の版で進化した姿を、そのまま残すために使います）
   var OLD_STAGE_NEEDS = [0, 30, 150, 400, 800];
+  var STARTER = 'puniryu';       // さいしょから いる キャラ
 
   // ===== 保存（タブレットの中だけに保存） =====
   function defaultData() {
-    return { points: 0, current: CHARACTERS[0].id, exp: {}, plays: 0, totalCorrect: 0, best: {} };
+    return { points: 0, current: STARTER, exp: {}, plays: 0, totalCorrect: 0, best: {} };
   }
   function loadData(grade) {
     var d = null;
     try { d = JSON.parse(localStorage.getItem(STORE_PREFIX + grade)); } catch (e) { d = null; }
-    if (!d || typeof d !== 'object') d = defaultData();
+    var fresh = false;
+    if (!d || typeof d !== 'object') { d = defaultData(); fresh = true; }
+    // なかま（もっている キャラ）。まえの 版の ぷにまるは そのまま のこし、新しい ぷにまるを たまごから
+    if (!d.charas) {
+      d.charas = fresh ? [STARTER] : ['puni', STARTER];
+      d.current = STARTER;
+      d.newFriends = !fresh;
+    }
+    if (!d.names) d.names = {};
     if (!d.exp) d.exp = {};
     if (!d.best) d.best = {};
     if (!d.tab) d.tab = +grade;
@@ -39,7 +48,7 @@
       d.bestV = 2;
     }
     if (!d.wear) d.wear = {};
-    if (!findChara(d.current)) d.current = CHARACTERS[0].id;
+    if (!findChara(d.current) || d.charas.indexOf(d.current) < 0) d.current = d.charas[0];
     if (!d.exp[d.current]) d.exp[d.current] = 0;
     // reached: これまでに進化した いちばん大きい段階（あとから目安を変えても、もどらないように）
     if (!d.reached) {
@@ -79,8 +88,9 @@
     el.innerHTML = c.draw(st, d.wear);
     return { chara: c, stage: st };
   }
+  function charaName(c, d) { return (d.names && d.names[c.id]) || c.name; }
   function charaLabel(c, st, d) {
-    return c.name + '（' + c.stages[st].title + '）<span class="lv">Lv.' + levelOf(d, c) + '</span>';
+    return charaName(c, d) + '（' + c.stages[st].title + '）<span class="lv">Lv.' + levelOf(d, c) + '</span>';
   }
 
   // ===== 式の表示（[2/5] を縦の分数にする） =====
@@ -186,7 +196,14 @@
     $('home-grade').innerHTML = PLAYER_NAMES[state.grade] + '<span class="tb-grade">（' + state.grade + '年）</span>';
     $('home-points').textContent = d.points;
     var r = renderChara($('home-chara'), d);
-    $('home-chara-name').innerHTML = charaLabel(r.chara, r.stage, d);
+    $('home-chara-name').innerHTML = charaLabel(r.chara, r.stage, d).replace('<span class="lv">', '<span class="pen">✎</span><span class="lv">');
+    if (d.newFriends && window.GAMES) {
+      d.newFriends = false; saveData(state.grade, d);
+      setTimeout(function () {
+        GAMES.modal('あたらしい <b>ぷにまるの たまご</b>が とどいたよ！<br><small>キングの ぷにまるは「なかま」に いるよ。<br>たまごも、ほかの なかまも みてみよう！</small>',
+          [{ label: 'あとで' }, { label: 'なかまを みる', main: true, fn: function () { CHARAS.open(); } }]);
+      }, 300);
+    }
     var exp = d.exp[r.chara.id] || 0;
     var next = r.chara.stages[r.stage + 1];
     if (next) {
@@ -485,6 +502,8 @@
     onTap($('result-again'), function () { startDrill(state.unit); });
     onTap($('result-home'), showHome);
     onTap($('home-games'), function () { SOUND.tap(); if (window.GAMES) GAMES.openHub(); });
+    onTap($('home-friends'), function () { SOUND.tap(); if (window.CHARAS) CHARAS.open(); });
+    onTap($('home-chara-name'), function () { SOUND.tap(); if (window.CHARAS) CHARAS.rename(state.data.current, showHome); });
 
     // パソコンで試すとき用（キーボード入力）
     document.addEventListener('keydown', function (e) {
@@ -527,6 +546,12 @@
     stage: function () { var c = findChara(state.data.current); return curStage(state.data, c); },
     level: function () { return levelOf(state.data, findChara(state.data.current)); },
     charaName: function () { var c = findChara(state.data.current); return c.stages[curStage(state.data, c)].title; },
+    // なかま画面で 使う
+    findChara: findChara,
+    nameOf: function (id) { return charaName(findChara(id), state.data); },
+    stageOfId: function (id) { return curStage(state.data, findChara(id)); },
+    levelOfId: function (id) { return levelOf(state.data, findChara(id)); },
+    choose: function (id) { state.data.current = id; if (!state.data.exp[id]) state.data.exp[id] = 0; saveData(state.grade, state.data); },
     speak: speak,
     // 決まった セリフ以外を しゃべる（録音した声が なければ、ぷにぷに声）
     say: function (text, bubbleId) {
