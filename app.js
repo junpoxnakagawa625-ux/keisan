@@ -74,6 +74,58 @@
   }
   function plainLength(text) { return text.replace(/\[(\d+)\/(\d+)\]/g, '$1').length; }
 
+  // ===== キャラがしゃべる（声＋ふきだし） =====
+  var bubbleTimers = {};
+  function pickLine(list) { return list[Math.floor(Math.random() * list.length)]; }
+  // kind: correct / wrong / tap / great / ok / evolve
+  // keep が true なら、ふきだしを消さずに残す
+  function speak(kind, bubbleId, keep) {
+    var c = findChara(state.data.current);
+    var st = stageOf(c, state.data.exp[c.id] || 0);
+    var lines = c.lines || {}, text;
+    if (st === 0) {
+      text = pickLine(lines.egg || ['……']);
+      SOUND.eggKnock();
+    } else {
+      text = pickLine(lines[kind] || ['♪']);
+      SOUND.voice((c.voice && c.voice[st]) || 800, text);
+    }
+    var el = $(bubbleId);
+    if (!el) return;
+    el.textContent = text;
+    el.className = el.className.replace(/ ?show/g, '') + ' show';
+    clearTimeout(bubbleTimers[bubbleId]);
+    if (!keep) bubbleTimers[bubbleId] = setTimeout(function () { hideBubble(bubbleId); }, 2600);
+  }
+  // 少しあとでしゃべる（そのあいだに画面が変わっていたら、しゃべらない）
+  function speakLater(ms, kind, bubbleId, keep) {
+    var idx = state.index, screen = currentScreen();
+    setTimeout(function () {
+      if (currentScreen() !== screen || state.index !== idx) return;
+      if (screen === 'drill' && !/show/.test($('feedback').className)) return;
+      speak(kind, bubbleId, keep);
+    }, ms);
+  }
+  function currentScreen() {
+    var a = document.querySelector('.screen.active');
+    return a ? a.id.replace('screen-', '') : '';
+  }
+  function hideBubble(id) { var el = $(id); if (el) el.className = el.className.replace(/ ?show/g, ''); }
+  function jump(el) {
+    el.className = el.className.replace(/ ?jump/g, '');
+    void el.offsetWidth;  // アニメーションをもう一度動かすため
+    el.className += ' jump';
+  }
+
+  // 音のON/OFFボタンの表示を合わせる
+  function updateSoundButtons() {
+    var list = document.querySelectorAll('[data-sound]');
+    for (var i = 0; i < list.length; i++) {
+      list[i].textContent = SOUND.isOn() ? 'おと：あり' : 'おと：なし';
+      list[i].className = list[i].className.replace(/ ?off/g, '') + (SOUND.isOn() ? '' : ' off');
+    }
+  }
+
   // ===== 画面の切りかえ =====
   function $(id) { return document.getElementById(id); }
   function show(name) {
@@ -161,6 +213,7 @@
     state.correct = 0;
     var c = findChara(state.data.current);
     state.stageBefore = stageOf(c, state.data.exp[c.id] || 0);
+    renderChara($('fb-chara'), state.data);
     show('drill');
     showQuestion();
   }
@@ -208,6 +261,7 @@
     }
     $('drill-progress').innerHTML = p;
     $('feedback').className = 'feedback';
+    hideBubble('fb-bubble');
   }
 
   function updateAnswer() {
@@ -261,7 +315,9 @@
       $('feedback-text').textContent = 'せいかい！ +' + POINT_PER_CORRECT;
       $('feedback-next').style.display = 'none';
       fb.className = 'feedback show';
-      setTimeout(nextQuestion, 900);
+      SOUND.correct();
+      speakLater(450, 'correct', 'fb-bubble', true);
+      setTimeout(nextQuestion, 1400);
     } else {
       $('feedback-mark').textContent = '×';
       $('feedback-mark').className = 'feedback-mark bad';
@@ -271,6 +327,8 @@
       else $('feedback-text').innerHTML = mathHtml(item.text) + ' = ' + ansHtml;
       $('feedback-next').style.display = '';
       fb.className = 'feedback show';
+      SOUND.wrong();
+      speakLater(650, 'wrong', 'fb-bubble', true);
     }
   }
 
@@ -308,13 +366,20 @@
     if (r.stage > state.stageBefore) {
       ev.textContent = 'しんか した！';
       ev.className = 'evolve-msg show';
-      $('result-chara').className = 'chara-big evolve';
+      $('result-chara').className = 'chara-big tappable evolve';
+      SOUND.evolve();
+      ev.evolved = true;
     } else {
       ev.textContent = '';
       ev.className = 'evolve-msg';
-      $('result-chara').className = 'chara-big';
+      $('result-chara').className = 'chara-big tappable';
+      if (state.correct === n) SOUND.fanfare();
+      ev.evolved = false;
     }
+    hideBubble('result-bubble');
     show('result');
+    if (ev.evolved) speakLater(1400, 'evolve', 'result-bubble');
+    else speakLater(state.correct === n ? 900 : 300, state.correct >= 8 ? 'great' : 'ok', 'result-bubble');
   }
 
   // ===== ボタンのつなぎこみ =====
@@ -328,12 +393,20 @@
     var gb = document.querySelectorAll('.grade-btn');
     for (var i = 0; i < gb.length; i++) {
       onTap(gb[i], function () {
+        SOUND.tap();
         state.grade = this.getAttribute('data-grade');
         state.data = loadData(state.grade);
         showHome();
       });
     }
     onTap($('home-back'), showSelect);
+    onTap($('home-chara'), function () { jump(this); speak('tap', 'home-bubble'); });
+    onTap($('result-chara'), function () { jump(this); speak('tap', 'result-bubble'); });
+    var sb = document.querySelectorAll('[data-sound]');
+    for (var si = 0; si < sb.length; si++) {
+      onTap(sb[si], function () { SOUND.setOn(!SOUND.isOn()); updateSoundButtons(); });
+    }
+    updateSoundButtons();
     onTap($('grade-tabs'), function (e) {
       var g = findAttr(e, this, 'data-tab');
       if (g) { state.data.tab = +g; saveData(state.grade, state.data); renderTabs(); }
@@ -346,7 +419,7 @@
     });
     onTap($('keypad'), function (e) {
       var k = findAttr(e, this, 'data-key');
-      if (k) pressKey(k);
+      if (k) { if (k !== 'ok' && !state.busy) SOUND.tap(); pressKey(k); }
     });
     onTap($('feedback-next'), function () { if (state.busy) nextQuestion(); });
     onTap($('drill-quit'), function () {

@@ -15,6 +15,7 @@
 
 <!-- 1. 学年をえらぶ画面 -->
 <section id="screen-select" class="screen active">
+  <button class="small-btn sound-btn sel-sound" data-sound="1">おと：あり</button>
   <h1 class="title">けいさんドリル</h1>
   <p class="sub">だれが あそぶ？</p>
   <div class="grade-row">
@@ -36,11 +37,15 @@
   <div class="topbar">
     <button class="small-btn" id="home-back">← もどる</button>
     <div class="topbar-title" id="home-grade"></div>
-    <div class="points-badge">★ <span id="home-points">0</span></div>
+    <div class="topbar-right">
+      <button class="small-btn sound-btn" data-sound="1">おと：あり</button>
+      <div class="points-badge">★ <span id="home-points">0</span></div>
+    </div>
   </div>
   <div class="home-body">
     <div class="chara-panel">
-      <div class="chara-big" id="home-chara"></div>
+      <div class="bubble" id="home-bubble"></div>
+      <div class="chara-big tappable" id="home-chara"></div>
       <div class="chara-name" id="home-chara-name"></div>
       <div class="exp-bar"><div class="exp-fill" id="home-exp-fill"></div></div>
       <div class="exp-text" id="home-exp-text"></div>
@@ -103,7 +108,13 @@
   <!-- せいかい／ざんねん の表示 -->
   <div class="feedback" id="feedback">
     <div class="feedback-box">
-      <div class="feedback-mark" id="feedback-mark"></div>
+      <div class="fb-top">
+        <div class="feedback-mark" id="feedback-mark"></div>
+        <div class="fb-chara">
+          <div class="bubble fb-bubble" id="fb-bubble"></div>
+          <div class="mini-chara" id="fb-chara"></div>
+        </div>
+      </div>
       <div class="feedback-text" id="feedback-text"></div>
       <button class="big-btn" id="feedback-next">つぎへ</button>
     </div>
@@ -124,7 +135,8 @@
     </div>
     <div class="result-right">
       <div class="evolve-msg" id="result-evolve"></div>
-      <div class="chara-big" id="result-chara"></div>
+      <div class="bubble" id="result-bubble"></div>
+      <div class="chara-big tappable" id="result-chara"></div>
       <div class="chara-name" id="result-chara-name"></div>
     </div>
   </div>
@@ -132,6 +144,7 @@
 
 <script src="characters.js"></script>
 <script src="problems.js"></script>
+<script src="sound.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

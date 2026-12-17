@@ -1,10 +1,10 @@
 /*
  * オフラインでも動くようにするしくみ。
- * アプリを直したときは、下の 'keisan-v1' の数字を 'keisan-v4' のように増やしてください。
+ * アプリを直したときは、下の 'keisan-v1' の数字を 'keisan-v5' のように増やしてください。
  * （増やさないと、タブレットに古いままの画面が残ります）
  */
-var CACHE = 'keisan-v4';
-var FILES = ['./', './index.html', './style.css', './app.js', './characters.js', './problems.js',
+var CACHE = 'keisan-v5';
+var FILES = ['./', './index.html', './style.css', './app.js', './characters.js', './problems.js', './sound.js',
              './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (e) {

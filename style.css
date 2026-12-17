@@ -354,3 +354,65 @@ button {
   .result-right .chara-name { font-size: 5vw; }
 }
 .tab.own.on:after { color: #d84315; }
+
+/* =====================================================================
+   音とキャラの声
+   ===================================================================== */
+/* 音のON/OFFボタン */
+.topbar-right { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+.sound-btn { margin-right: 1.5vw; font-size: 3.2vh; padding: 1.2vh 1.8vw; }
+.sound-btn.off { background: #eee; color: #999; }
+.sel-sound { position: absolute; top: 3vh; right: 3vw; margin: 0; border: 0.3vh solid #ffb84d; }
+
+/* ふきだし */
+.chara-panel, .result-right { position: relative; }
+.bubble {
+  visibility: hidden; position: absolute; top: 2.5vh; left: 50%; z-index: 2;
+  -webkit-transform: translateX(-50%); transform: translateX(-50%);
+  background: #fff; border: 0.5vh solid #ffb84d; border-radius: 3vh;
+  padding: 1vh 2vw; font-size: 3.6vh; font-weight: bold; white-space: nowrap; color: #4a3b2a;
+}
+.bubble:after {
+  content: ""; position: absolute; left: 50%; bottom: -2.2vh; margin-left: -1.2vh;
+  border-style: solid; border-width: 2vh 1.2vh 0 1.2vh; border-color: #ffb84d transparent transparent transparent;
+}
+.bubble.show { visibility: visible; -webkit-animation: pop 0.25s ease-out; animation: pop 0.25s ease-out; }
+@-webkit-keyframes pop-c { 0% { -webkit-transform: translateX(-50%) scale(0.5); opacity: 0; } 100% { -webkit-transform: translateX(-50%) scale(1); opacity: 1; } }
+@keyframes pop-c { 0% { transform: translateX(-50%) scale(0.5); opacity: 0; } 100% { transform: translateX(-50%) scale(1); opacity: 1; } }
+.bubble.show { -webkit-animation-name: pop-c; animation-name: pop-c; }
+
+/* キャラをさわれる・ぴょんとはねる */
+.tappable { cursor: pointer; }
+.chara-big.jump { -webkit-animation: jump 0.5s ease-out, bounce 2s ease-in-out 0.5s infinite; animation: jump 0.5s ease-out, bounce 2s ease-in-out 0.5s infinite; }
+@-webkit-keyframes jump { 0% { -webkit-transform: translateY(0) scale(1); } 30% { -webkit-transform: translateY(-5vh) scale(1.08, 0.95); } 60% { -webkit-transform: translateY(0) scale(1.1, 0.9); } 100% { -webkit-transform: translateY(0) scale(1); } }
+@keyframes jump { 0% { transform: translateY(0) scale(1); } 30% { transform: translateY(-5vh) scale(1.08, 0.95); } 60% { transform: translateY(0) scale(1.1, 0.9); } 100% { transform: translateY(0) scale(1); } }
+
+/* せいかい／ざんねん の中の ぷにまる */
+.fb-top { display: -webkit-flex; display: flex; -webkit-align-items: flex-end; align-items: flex-end; -webkit-justify-content: center; justify-content: center; }
+.fb-chara { position: relative; width: 20vh; height: 28vh; margin-left: 2vw; }
+.mini-chara { position: absolute; bottom: 0; left: 0; width: 20vh; height: 20vh; -webkit-animation: bounce 1.2s ease-in-out infinite; animation: bounce 1.2s ease-in-out infinite; }
+.mini-chara svg { width: 100%; height: 100%; }
+.fb-bubble { top: 0; font-size: 3.2vh; padding: 0.8vh 1.5vw; }
+
+/* 小さい横向き画面 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .sound-btn { font-size: 4.2vh; }
+  .bubble { font-size: 4.6vh; }
+  .fb-bubble { font-size: 4.2vh; }
+}
+/* 縦向き */
+@media (orientation: portrait) {
+  .sound-btn { font-size: 3.6vw; padding: 1vh 2.5vw; margin-right: 2vw; }
+  .sel-sound { top: 2vh; right: 4vw; }
+  .topbar-title { font-size: 4.6vw; }
+  .bubble { font-size: 4.2vw; top: 0.5vh; padding: 0.6vh 3vw; border-radius: 4vw; }
+  .chara-panel .bubble { top: auto; bottom: 1vh; left: auto; right: 3vw; -webkit-transform: none; transform: none; -webkit-animation: none; animation: none; }
+  .chara-panel .bubble:after { display: none; }
+  .fb-chara { width: 26vw; height: 36vw; margin-left: 3vw; }
+  .mini-chara { width: 26vw; height: 26vw; }
+  .feedback-mark { font-size: 26vw; }
+  .fb-bubble { font-size: 3.8vw; }
+}
+@media (orientation: portrait) {
+  .fb-bubble { left: 20%; }
+}
