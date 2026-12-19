@@ -339,3 +339,4 @@
 .cc { box-sizing: border-box; min-width: 0; }
 .cc-btns { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
 .cc-btn { margin-bottom: 0.6vh; }
+.q-minus { color: #e53935; }

@@ -464,3 +464,22 @@ button {
   .game-btn { margin-top: 0.8vh; height: 4.6vh; font-size: 3.8vw; padding: 0 3.5vw; box-shadow: 0 0.4vh 0 #4d2c91; }
   .progress.many .dot { width: 3.4vw; height: 3.4vw; margin: 0 0.4vw; }
 }
+
+/* ===== 絵の ある 問題 ===== */
+.question.has-pic { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; -webkit-align-items: center; align-items: center; width: 92%; }
+.q-pic { height: 30vh; width: 100%; text-align: center; margin-bottom: 1vh; }
+.q-pic svg { height: 100%; max-width: 100%; }
+.q-txt { font-size: 4.6vh; line-height: 1.4; text-align: left; width: 100%; }
+.has-pic.w-long .q-txt { font-size: 4vh; }
+.fb-minus { font-size: 0.8em; color: #e53935; font-weight: bold; margin-top: 0.6vh; }
+.pt-minus { color: #e53935; }
+@media (orientation: landscape) and (max-height: 500px) {
+  .q-pic { height: 26vh; }
+  .q-txt { font-size: 5.2vh; }
+  .has-pic.w-long .q-txt { font-size: 4.6vh; }
+}
+@media (orientation: portrait) {
+  .q-pic { height: 17vh; }
+  .q-txt { font-size: 4vw; }
+  .has-pic.w-long .q-txt { font-size: 3.6vw; }
+}

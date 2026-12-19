@@ -11,7 +11,9 @@
   // ===== 設定 =====
   var HEARTS = 5;                 // ハートの数
   var COMBO_NEED = 3;             // 何回 れんぞくで せいかいすると 1.5ばいに なるか
-  var LOOP_HP = 1.8;              // 10たい たおしたあと、2しゅうめの HP は 何ばいか
+  var LOOP_HP = 1.8;
+  var WRONG_PENALTY = 5;          // まちがえると へる ポイント
+  // ↑の LOOP_HP: 10たい たおしたあと、2しゅうめの HP は 何ばいか
 
   // ぶき（power = 1回の こうげきの つよさ）
   var WEAPONS = [
@@ -252,7 +254,11 @@
   function hurt() {
     battle.combo = 0;
     SOUND.wrong();
-    $('q-msg').innerHTML = 'こたえは ' + APP.mathHtml(battle.choices.right) + ' だよ';
+    // まちがえたら ポイントが へる（あてずっぽうで えらばないように）
+    var d = APP.data();
+    d.points = Math.max(0, d.points - WRONG_PENALTY);
+    APP.save(); GAMES.refreshPoints();
+    $('q-msg').innerHTML = 'こたえは ' + APP.mathHtml(battle.choices.right) + ' だよ<br><span class="q-minus">★ −' + WRONG_PENALTY + '</span>';
     later(function () {
       restart($('q-boss'), 'lunge');
       later(function () {

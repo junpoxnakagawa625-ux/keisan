@@ -10,6 +10,7 @@
   var QUESTION_COUNTS = [5, 10, 20]; // えらべる 1回の問題数
   var DEFAULT_COUNT = 10;           // さいしょの 1回の問題数
   var POINT_PER_CORRECT = 10;    // 1問正解でもらえるポイント
+  var WRONG_PENALTY = 5;         // 1問まちがえると へる ポイント（その場で へります）
   var BONUS_PER_QUESTION = 2;    // 全問正解のボーナス（問題数 × この数。10問なら 20）
   var MAX_INPUT = 8;             // 入力できる文字数
   var STORE_PREFIX = 'keisan-v1-grade';
@@ -270,6 +271,7 @@
     }
     state.index = 0;
     state.correct = 0;
+    state.penalty = 0;
     var c = findChara(state.data.current);
     state.stageBefore = curStage(state.data, c);
     state.levelBefore = levelOf(state.data, c);
@@ -297,7 +299,10 @@
     $('drill-total').textContent = state.questions.length;
     $('drill-correct').textContent = state.correct;
     var qEl = $('drill-question'), len = plainLength(item.text);
-    if (item.word) {
+    if (item.pic) {
+      qEl.innerHTML = '<div class="q-pic">' + item.pic + '</div><div class="q-txt">' + mathHtml(item.text) + '</div>';
+      qEl.className = 'question word has-pic' + (len > 30 ? ' w-long' : '');
+    } else if (item.word) {
       qEl.innerHTML = mathHtml(item.text);
       qEl.className = 'question word' + (len > 40 ? ' w-long' : len > 18 ? ' w-mid' : '');
     } else {
@@ -384,9 +389,15 @@
       $('feedback-mark').textContent = '×';
       $('feedback-mark').className = 'feedback-mark bad';
       var ansHtml = '<b>' + mathHtml(PROBLEMS.answerText(item.ans)) + '</b>' + (item.unit ? ' ' + item.unit : '');
-      if (item.word) $('feedback-text').innerHTML = 'こたえは ' + ansHtml;
+      if (item.word) $('feedback-text').innerHTML = 'こたえは ' + (item.prefix ? item.prefix + ' ' : '') + ansHtml;
       else if (item.eq === false) $('feedback-text').innerHTML = mathHtml(item.text) + '<br>' + item.prefix + ' ' + ansHtml;
       else $('feedback-text').innerHTML = mathHtml(item.text) + ' = ' + ansHtml;
+      // まちがえたら、その場で ポイントが へる
+      var d = state.data, minus = Math.min(WRONG_PENALTY, d.points);
+      d.points -= minus;
+      state.penalty += WRONG_PENALTY;
+      saveData(state.grade, d);
+      $('feedback-text').innerHTML += '<div class="fb-minus">★ −' + WRONG_PENALTY + ' ポイント</div>';
       $('feedback-next').style.display = '';
       fb.className = 'feedback show';
       SOUND.wrong();
@@ -408,7 +419,9 @@
     var pct = Math.round(state.correct / n * 100);
     if (state.correct === n) gained += bonus;
     d.points += gained;
-    d.exp[d.current] = (d.exp[d.current] || 0) + gained;
+    // そだつ ポイントは、まちがえた ぶんを ひいた のこり
+    var net = gained - state.penalty;
+    d.exp[d.current] = (d.exp[d.current] || 0) + Math.max(0, net);
     d.reached[d.current] = curStage(d, findChara(d.current));
     d.plays++;
     d.totalCorrect += state.correct;
@@ -422,7 +435,8 @@
     else if (pct >= 50) msg = 'よく がんばったね！';
     else msg = 'つぎは もっと できるよ！';
     $('result-msg').textContent = msg;
-    $('result-pt').textContent = '★ +' + gained + ' ポイント' + (state.correct === n ? '（ボーナス +' + bonus + '）' : '');
+    $('result-pt').innerHTML = '★ ' + (net >= 0 ? '+' : '−') + Math.abs(net) + ' ポイント' +
+      (state.correct === n ? '（ボーナス +' + bonus + '）' : state.penalty ? '<span class="pt-minus">（まちがい −' + state.penalty + '）</span>' : '');
 
     var r = renderChara($('result-chara'), d);
     $('result-chara-name').innerHTML = charaLabel(r.chara, r.stage, d);

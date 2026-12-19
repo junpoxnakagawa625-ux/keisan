@@ -448,6 +448,291 @@ var PROBLEMS = (function () {
       } }
     ]
   };
+  // =====================================================================
+  //  絵を 見て こたえる 問題（時計・ものさし・ます・はかり・分度器・図形）
+  //  pic に 絵（SVG）を 入れると、問題文の 上に 絵が 出ます。
+  // =====================================================================
+  function WP(pic, text, ans, unit, prefix, keys) {
+    return { pic: pic, text: text, ans: ans, word: true, unit: unit || '', prefix: prefix || '', keys: keys };
+  }
+  function sv(w, h, inner) { return '<svg viewBox="0 0 ' + w + ' ' + h + '" xmlns="http://www.w3.org/2000/svg">' + inner + '</svg>'; }
+  function f1(x) { return Math.round(x * 10) / 10; }
+  function tx(x, y, t, size, color, anchor) {
+    return '<text x="' + f1(x) + '" y="' + f1(y) + '" font-size="' + size + '" fill="' + (color || '#333') + '" text-anchor="' + (anchor || 'middle') + '" font-weight="bold" font-family="sans-serif">' + t + '</text>';
+  }
+  function ln(x1, y1, x2, y2, c, w) { return '<line x1="' + f1(x1) + '" y1="' + f1(y1) + '" x2="' + f1(x2) + '" y2="' + f1(y2) + '" stroke="' + (c || '#333') + '" stroke-width="' + (w || 2) + '" stroke-linecap="round"/>'; }
+
+  // ----- 時計 -----
+  function clockSvg(h, m, small) {
+    var s = '<circle cx="100" cy="100" r="92" fill="#fff" stroke="#ff9800" stroke-width="7"/>', i, a;
+    for (i = 0; i < 60; i++) {
+      a = i * 6 * Math.PI / 180;
+      var r1 = i % 5 ? 80 : 74;
+      s += ln(100 + Math.sin(a) * r1, 100 - Math.cos(a) * r1, 100 + Math.sin(a) * 86, 100 - Math.cos(a) * 86, '#555', i % 5 ? 1.5 : 3);
+    }
+    for (i = 1; i <= 12; i++) { a = i * 30 * Math.PI / 180; s += tx(100 + Math.sin(a) * 60, 100 - Math.cos(a) * 60 + 7, i, 20, '#333'); }
+    var ha = ((h % 12) + m / 60) * 30 * Math.PI / 180, ma = m * 6 * Math.PI / 180;
+    s += ln(100, 100, 100 + Math.sin(ha) * 44, 100 - Math.cos(ha) * 44, '#e53935', 9);
+    s += ln(100, 100, 100 + Math.sin(ma) * 72, 100 - Math.cos(ma) * 72, '#1e88e5', 5);
+    s += '<circle cx="100" cy="100" r="6" fill="#333"/>';
+    return small ? s : sv(200, 200, s);
+  }
+  function twoClocks(h1, m1, h2, m2) {
+    return sv(470, 210, '<g transform="translate(0,5)">' + clockSvg(h1, m1, true) + '</g>' +
+      '<path d="M210,105 L250,105 M240,95 L252,105 L240,115" stroke="#8a6a3a" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+      '<g transform="translate(265,5)">' + clockSvg(h2, m2, true) + '</g>');
+  }
+  var KANJI_H = function (g) { return g === 1 ? 'じ' : '時'; };
+
+  // ----- ものさし（mm まで）-----
+  function rulerSvg(mm, startMm) {
+    startMm = startMm || 0;
+    var cm = Math.ceil((startMm + mm) / 10) + 1, px = 4, w = cm * 10 * px + 40, s = '', i;
+    s += '<rect x="10" y="58" width="' + (w - 20) + '" height="56" rx="6" fill="#fff6d8" stroke="#c9a23a" stroke-width="3"/>';
+    for (i = 0; i <= cm * 10; i++) {
+      var x = 20 + i * px, len = i % 10 === 0 ? 24 : i % 5 === 0 ? 16 : 9;
+      s += ln(x, 58, x, 58 + len, '#5a4630', i % 10 === 0 ? 2 : 1);
+      if (i % 10 === 0) s += tx(x, 106, i / 10, 15, '#5a4630');
+    }
+    s += '<rect x="' + (20 + startMm * px) + '" y="24" width="' + (mm * px) + '" height="26" rx="3" fill="#ff8a80" stroke="#e53935" stroke-width="2"/>';
+    s += ln(20 + startMm * px, 18, 20 + startMm * px, 58, '#e53935', 1.5) + ln(20 + (startMm + mm) * px, 18, 20 + (startMm + mm) * px, 58, '#e53935', 1.5);
+    return sv(w, 120, s);
+  }
+
+  // ----- ます（L と dL）-----
+  function masuSvg(L, dL) {
+    var s = '', x = 10, i;
+    for (i = 0; i < L; i++) {
+      s += '<rect x="' + x + '" y="20" width="70" height="110" rx="4" fill="#b3e5fc" stroke="#0277bd" stroke-width="4"/>' +
+        '<rect x="' + x + '" y="20" width="70" height="110" rx="4" fill="none" stroke="#0277bd" stroke-width="4"/>' + tx(x + 35, 150, '1L', 18, '#0277bd');
+      x += 84;
+    }
+    for (i = 0; i < dL; i++) {
+      s += '<rect x="' + x + '" y="80" width="34" height="50" rx="3" fill="#b3e5fc" stroke="#00897b" stroke-width="3"/>' + tx(x + 17, 150, '1dL', 13, '#00897b');
+      x += 42;
+    }
+    return sv(Math.max(x + 6, 120), 160, s);
+  }
+  // 目もりの ついた 1L ます（dL の 目もり）
+  function scaleMasuSvg(dl) {
+    var s = '<rect x="40" y="10" width="90" height="200" rx="5" fill="#fff" stroke="#0277bd" stroke-width="4"/>', i;
+    s += '<rect x="42" y="' + (210 - dl * 20) + '" width="86" height="' + (dl * 20 - 2) + '" fill="#81d4fa"/>';
+    for (i = 1; i < 10; i++) s += ln(110, 210 - i * 20, 130, 210 - i * 20, '#0277bd', 2) + tx(150, 216 - i * 20, i, 13, '#0277bd');
+    s += tx(85, 236, '1L ます', 16, '#0277bd');
+    return sv(180, 245, s);
+  }
+
+  // ----- はかり -----
+  function dialSvg(g, max) {
+    var s = '<circle cx="110" cy="110" r="100" fill="#fff" stroke="#546e7a" stroke-width="8"/>', i, a, step = max === 1000 ? 10 : 20;
+    for (i = 0; i < max; i += step) {
+      a = i / max * 2 * Math.PI;
+      var big = i % 100 === 0, mid = i % 50 === 0;
+      s += ln(110 + Math.sin(a) * (big ? 74 : mid ? 80 : 84), 110 - Math.cos(a) * (big ? 74 : mid ? 80 : 84), 110 + Math.sin(a) * 90, 110 - Math.cos(a) * 90, '#37474f', big ? 3 : 1.5);
+      if (i % (max === 1000 ? 100 : 200) === 0) s += tx(110 + Math.sin(a) * 58, 110 - Math.cos(a) * 58 + 6, i === 0 ? '0' : (i >= 1000 ? (i / 1000) + 'kg' : i), 15, '#37474f');
+    }
+    s += tx(110, 150, max === 1000 ? '1kg' : '2kg', 14, '#90a4ae');
+    a = g / max * 2 * Math.PI;
+    s += ln(110, 110, 110 + Math.sin(a) * 86, 110 - Math.cos(a) * 86, '#e53935', 4) + '<circle cx="110" cy="110" r="7" fill="#e53935"/>';
+    return sv(220, 220, s);
+  }
+
+  // ----- 分度器 -----
+  function protSvg(deg) {
+    var cx = 160, cy = 170, s = '<path d="M20,170 A140,140 0 0 1 300,170 Z" fill="#e3f2fd" stroke="#1e88e5" stroke-width="3"/>', i, a;
+    for (i = 0; i <= 180; i += 5) {
+      a = i * Math.PI / 180;
+      var r1 = i % 10 ? 128 : 120;
+      s += ln(cx + Math.cos(a) * r1, cy - Math.sin(a) * r1, cx + Math.cos(a) * 140, cy - Math.sin(a) * 140, '#1565c0', i % 10 ? 1 : 2);
+      if (i % 30 === 0) s += tx(cx + Math.cos(a) * 104, cy - Math.sin(a) * 104 + 5, i, 13, '#1565c0');
+    }
+    a = deg * Math.PI / 180;
+    s += ln(cx, cy, cx + 150, cy, '#e53935', 4) + ln(cx, cy, cx + Math.cos(a) * 150, cy - Math.sin(a) * 150, '#e53935', 4);
+    s += '<path d="M' + (cx + 30) + ',' + cy + ' A30,30 0 0 0 ' + f1(cx + Math.cos(a) * 30) + ',' + f1(cy - Math.sin(a) * 30) + '" stroke="#ff9800" stroke-width="4" fill="none"/>';
+    s += '<circle cx="' + cx + '" cy="' + cy + '" r="4" fill="#333"/>';
+    return sv(320, 180, s);
+  }
+
+  // ----- いろいろな 形 -----
+  var SHAPE_KINDS = [
+    { id: 'tri', name: 'さんかく', draw: function (x, y, c) { return '<path d="M' + x + ',' + (y - 22) + ' L' + (x + 24) + ',' + (y + 18) + ' L' + (x - 24) + ',' + (y + 18) + ' Z" fill="' + c + '" stroke="#555" stroke-width="2"/>'; } },
+    { id: 'sq', name: 'しかく', draw: function (x, y, c) { return '<rect x="' + (x - 20) + '" y="' + (y - 20) + '" width="40" height="40" fill="' + c + '" stroke="#555" stroke-width="2"/>'; } },
+    { id: 'ci', name: 'まる', draw: function (x, y, c) { return '<circle cx="' + x + '" cy="' + y + '" r="21" fill="' + c + '" stroke="#555" stroke-width="2"/>'; } }
+  ];
+  function shapesPic(counts) {
+    var items = [], i, k, s = '', cols = ['#ffcc80', '#a5d6a7', '#90caf9', '#f48fb1', '#fff59d', '#ce93d8'];
+    for (k = 0; k < 3; k++) for (i = 0; i < counts[k]; i++) items.push(k);
+    shuffle(items);
+    var per = 6;
+    for (i = 0; i < items.length; i++) {
+      var x = 40 + (i % per) * 62 + (Math.floor(i / per) % 2) * 20, y = 36 + Math.floor(i / per) * 60;
+      s += SHAPE_KINDS[items[i]].draw(x, y, cols[rand(0, cols.length - 1)]);
+    }
+    return sv(400, 40 + Math.ceil(items.length / per) * 60, s);
+  }
+
+  // ----- ますめと テープ -----
+  function gridTapes(a, b) {
+    var s = '', i, n = Math.max(a, b) + 1;
+    for (i = 0; i < n; i++) { s += '<rect x="' + (10 + i * 30) + '" y="10" width="30" height="30" fill="none" stroke="#bbb"/><rect x="' + (10 + i * 30) + '" y="60" width="30" height="30" fill="none" stroke="#bbb"/>'; }
+    s += '<rect x="10" y="14" width="' + (a * 30) + '" height="22" rx="4" fill="#ef5350"/>' + tx(10 + a * 30 + 14, 32, 'あ', 18, '#ef5350', 'start');
+    s += '<rect x="10" y="64" width="' + (b * 30) + '" height="22" rx="4" fill="#42a5f5"/>' + tx(10 + b * 30 + 14, 82, 'い', 18, '#42a5f5', 'start');
+    return sv(30 + n * 30 + 40, 100, s);
+  }
+
+  // ----- 長方形・正方形（長さ つき）-----
+  function rectPic(w, h, label) {
+    var sc = 150 / Math.max(w, h), W2 = w * sc, H2 = h * sc, x = 60, y = 20;
+    return sv(W2 + 120, H2 + 70, '<rect x="' + x + '" y="' + y + '" width="' + W2 + '" height="' + H2 + '" fill="#fff3e0" stroke="#ef6c00" stroke-width="4"/>' +
+      tx(x + W2 / 2, y + H2 + 30, w + label, 18, '#5a4630') + tx(x - 10, y + H2 / 2 + 6, h + label, 18, '#5a4630', 'end'));
+  }
+  function boxPic() {
+    return sv(220, 170, '<path d="M30,60 L130,60 L130,150 L30,150 Z" fill="#ffe0b2" stroke="#e65100" stroke-width="3"/>' +
+      '<path d="M30,60 L80,20 L180,20 L130,60 Z" fill="#ffcc80" stroke="#e65100" stroke-width="3"/>' +
+      '<path d="M130,60 L180,20 L180,110 L130,150 Z" fill="#ffb74d" stroke="#e65100" stroke-width="3"/>');
+  }
+  function circlePic(r, which) {
+    return sv(220, 200, '<circle cx="110" cy="100" r="80" fill="#e8f5e9" stroke="#43a047" stroke-width="4"/><circle cx="110" cy="100" r="4" fill="#333"/>' +
+      (which === 'r' ? ln(110, 100, 190, 100, '#e53935', 4) + tx(150, 92, r + 'cm', 18, '#e53935') : ln(30, 100, 190, 100, '#e53935', 4) + tx(110, 92, (2 * r) + 'cm', 18, '#e53935')));
+  }
+  function ballsBox(n, d) {
+    var s = '', i;
+    s += '<rect x="10" y="20" width="' + (n * 60) + '" height="60" fill="none" stroke="#6d4c41" stroke-width="4"/>';
+    for (i = 0; i < n; i++) s += '<circle cx="' + (40 + i * 60) + '" cy="50" r="28" fill="#ffcdd2" stroke="#e53935" stroke-width="3"/>';
+    s += ln(10, 96, 10 + n * 60, 96, '#5a4630', 2) + tx(10 + n * 30, 116, (n * d) + 'cm', 16, '#5a4630');
+    return sv(n * 60 + 20, 124, s);
+  }
+  function triPic(a, b) {
+    return sv(300, 190, '<path d="M30,160 L270,160 L110,30 Z" fill="#fff8e1" stroke="#f57f17" stroke-width="4" stroke-linejoin="round"/>' +
+      tx(62, 150, a + '°', 18, '#e65100') + tx(232, 150, b + '°', 18, '#e65100') + tx(110, 70, '？', 22, '#1565c0'));
+  }
+  function quadPic(a, b, c) {
+    return sv(300, 200, '<path d="M30,170 L270,170 L230,40 L80,30 Z" fill="#f3e5f5" stroke="#8e24aa" stroke-width="4" stroke-linejoin="round"/>' +
+      tx(56, 160, a + '°', 17, '#6a1b9a') + tx(240, 160, b + '°', 17, '#6a1b9a') + tx(218, 66, c + '°', 17, '#6a1b9a') + tx(92, 60, '？', 22, '#1565c0'));
+  }
+  function triScale(a, b, c, k) {
+    var s1 = '<path d="M10,110 L' + (10 + a * 8) + ',110 L' + (10 + a * 3) + ',' + (110 - b * 6) + ' Z" fill="#e3f2fd" stroke="#1e88e5" stroke-width="3"/>';
+    return sv(320, 130, s1 + tx(10 + a * 4, 126, a + 'cm', 13, '#1e88e5') + tx(200, 70, '→ ' + k + 'ばいに すると？', 16, '#5a4630'));
+  }
+
+  var PIC_UNITS = {
+    1: [
+      { id: '1clk', label: 'とけい（なんじ）', gen: function () {
+        var h = rand(1, 12), t = rand(0, 2);
+        if (t === 0) return WP(clockSvg(h, 0), 'とけいは なんじ ですか。', N(h), 'じ');
+        if (t === 1) return WP(clockSvg(h, 30), 'とけいは なんじはん ですか。', N(h), 'じはん');
+        var m = rand(1, 11) * 5;
+        return WP(clockSvg(h, m), 'とけいは ' + h + 'じ なんぷん ですか。', N(m), 'ふん', h + 'じ');
+      } },
+      { id: '1len', label: 'ながさくらべ', gen: function () {
+        var a = rand(2, 9), b; do { b = rand(2, 9); } while (b === a);
+        var t = rand(0, 1);
+        if (t === 0) return WP(gridTapes(a, b), 'あの テープは ますの いくつぶん ですか。', N(a), 'つぶん');
+        return WP(gridTapes(a, b), 'あと いの テープの ながさの ちがいは、ますの いくつぶん ですか。', N(Math.abs(a - b)), 'つぶん');
+      } },
+      { id: '1shp', label: 'かたち', gen: function () {
+        var c = [rand(1, 6), rand(1, 6), rand(1, 6)], k = rand(0, 2);
+        return WP(shapesPic(c), SHAPE_KINDS[k].name + 'の かたちは いくつ ありますか。', N(c[k]), 'こ');
+      } }
+    ],
+    2: [
+      { id: '2clk', label: 'とけいと 時こく', gen: function () {
+        var h = rand(1, 11), m = rand(0, 59), t = rand(0, 2);
+        if (t === 0) return WP(clockSvg(h, m), '時計は ' + h + '時 何分 ですか。', N(m), '分', h + '時');
+        var n = rand(1, 5) * 5; m = rand(0, Math.floor((59 - n) / 5)) * 5;
+        if (t === 1) return WP(clockSvg(h, m), 'この 時こくの ' + n + '分あとは、' + h + '時 何分 ですか。', N(m + n), '分', h + '時');
+        m = rand(Math.ceil(n / 5), 11) * 5;
+        return WP(clockSvg(h, m), 'この 時こくの ' + n + '分まえは、' + h + '時 何分 ですか。', N(m - n), '分', h + '時');
+      } },
+      { id: '2rul', label: 'ものさし（長さ）', gen: function () {
+        var t = rand(0, 2), mm;
+        if (t === 0) { mm = rand(2, 12) * 10; return WP(rulerSvg(mm), 'テープの 長さは 何cm ですか。', N(mm / 10), 'cm'); }
+        mm = rand(11, 129); if (mm % 10 === 0) mm++;
+        if (t === 1) return WP(rulerSvg(mm), 'テープの 長さは 何mm ですか。', N(mm), 'mm');
+        return WP(rulerSvg(mm), 'テープの 長さは ' + Math.floor(mm / 10) + 'cm 何mm ですか。', N(mm % 10), 'mm', Math.floor(mm / 10) + 'cm');
+      } },
+      { id: '2kasa', label: '水の かさ', gen: function () {
+        var L = rand(1, 3), d = rand(1, 7), t = rand(0, 2);
+        if (t === 0) return WP(masuSvg(L, d), '水の かさは 何dL ですか。', N(L * 10 + d), 'dL');
+        if (t === 1) return WP(masuSvg(L, d), '水の かさは ' + L + 'L 何dL ですか。', N(d), 'dL', L + 'L');
+        d = rand(1, 9);
+        return WP(scaleMasuSvg(d), '1L ますに 入った 水の かさは 何dL ですか。', N(d), 'dL');
+      } },
+      { id: '2shp', label: '三角形と 四角形', gen: function () {
+        var t = rand(0, 4), w, h;
+        if (t === 0) { w = rand(3, 12); h = rand(2, 9); if (w === h) w++; return WP(rectPic(w, h, 'cm'), '長方形の まわりの 長さは 何cm ですか。', N(2 * (w + h)), 'cm'); }
+        if (t === 1) { w = rand(2, 9); return WP(rectPic(w, w, 'cm'), '正方形の まわりの 長さは 何cm ですか。', N(4 * w), 'cm'); }
+        if (t === 2) { var q = pick([['面', 6], ['へん', 12], ['ちょう点', 8]]); return WP(boxPic(), 'はこの 形の ' + q[0] + 'は いくつ ありますか。', N(q[1]), 'つ'); }
+        if (t === 3) { var r = pick([['三角形', 'へん', 3], ['三角形', 'ちょう点', 3], ['四角形', 'へん', 4], ['四角形', 'ちょう点', 4]]); return W(r[0] + 'の ' + r[1] + 'は いくつ ありますか。', N(r[2]), 'つ'); }
+        w = rand(2, 9); return W('正方形の まわりの 長さは ' + (4 * w) + 'cm です。1つの へんの 長さは 何cm ですか。', N(w), 'cm');
+      } }
+    ],
+    3: [
+      { id: '3clk', label: '時こくと 時間（時計）', gen: function () {
+        var h = rand(1, 10), m1 = rand(0, 11) * 5, d = rand(2, 11) * 5 + pick([0, 60]), m2 = m1 + d, h2 = h + Math.floor(m2 / 60);
+        m2 %= 60;
+        var t = rand(0, 1);
+        if (t === 0) return WP(twoClocks(h, m1, h2, m2), 'ひだりの 時こくから みぎの 時こくまで、何分 ですか。', N(d), '分');
+        m1 = rand(1, 11) * 5; var n = rand(2, 8) * 5 + 30;
+        return WP(clockSvg(h, m1), 'この 時こくの ' + n + '分あとは、' + (h + Math.floor((m1 + n) / 60)) + '時 何分 ですか。', N((m1 + n) % 60), '分', (h + Math.floor((m1 + n) / 60)) + '時');
+      } },
+      { id: '3scl', label: 'はかり・かさ', gen: function () {
+        var t = rand(0, 3);
+        if (t === 0) { var g = rand(1, 99) * 10; return WP(dialSvg(g, 1000), 'はかりの はりは 何g を さして いますか。', N(g), 'g'); }
+        if (t === 1) { var g2 = rand(11, 99) * 20; return WP(dialSvg(g2, 2000), 'はかりの はりは 何g を さして いますか。', N(g2), 'g'); }
+        if (t === 2) { var a = rand(1, 9); return W(a + 'L は 何mL ですか。', N(a * 1000), 'mL'); }
+        var b = rand(1, 9), c = rand(1, 9); return W(b + 'L ' + c + 'dL は 何dL ですか。', N(b * 10 + c), 'dL');
+      } },
+      { id: '3cir', label: '円と 球', gen: function () {
+        var t = rand(0, 3), r = rand(2, 12);
+        if (t === 0) return WP(circlePic(r, 'r'), '半径が ' + r + 'cm の 円の 直径は 何cm ですか。', N(2 * r), 'cm');
+        if (t === 1) return WP(circlePic(r, 'd'), '直径が ' + (2 * r) + 'cm の 円の 半径は 何cm ですか。', N(r), 'cm');
+        var n = rand(2, 4), d = rand(2, 8) * 2;
+        if (t === 2) return WP(ballsBox(n, d), '同じ 大きさの ボールが ' + n + 'こ ぴったり 入って います。ボール 1この 直径は 何cm ですか。', N(d), 'cm');
+        return WP(ballsBox(n, d), '同じ 大きさの ボールが ' + n + 'こ ぴったり 入って います。ボール 1この 半径は 何cm ですか。', N(d / 2), 'cm');
+      } }
+    ],
+    4: [
+      { id: '4shp', label: '分度器・図形', gen: function () {
+        var t = rand(0, 3);
+        if (t === 0) { var a = rand(2, 34) * 5; return WP(protSvg(a), '分度器で はかった 角の 大きさは 何度 ですか。', N(a), '°'); }
+        if (t === 1) { var w = rand(3, 12), h = rand(3, 12); return W('となりあう 辺の 長さが ' + w + 'cm と ' + h + 'cm の 平行四辺形の まわりの 長さは 何cm ですか。', N(2 * (w + h)), 'cm'); }
+        if (t === 2) { var s = rand(3, 15); return W('1辺が ' + s + 'cm の ひし形の まわりの 長さは 何cm ですか。', N(4 * s), 'cm'); }
+        var q = pick([['面', 6], ['辺', 12], ['頂点', 8]]); return WP(boxPic(), '直方体の ' + q[0] + 'の 数は いくつ ですか。', N(q[1]), 'つ');
+      } }
+    ],
+    5: [
+      { id: '5ang', label: '図形の 角（図）', gen: function () {
+        var t = rand(0, 1);
+        if (t === 0) { var a = rand(6, 16) * 5, b = rand(6, 16) * 5; if (a + b > 160) b = 160 - a; return WP(triPic(a, b), '三角形の ？の 角は 何度 ですか。', N(180 - a - b), '°'); }
+        var x = rand(14, 20) * 5, y = rand(14, 20) * 5, z = rand(14, 22) * 5; return WP(quadPic(x, y, z), '四角形の ？の 角は 何度 ですか。', N(360 - x - y - z), '°');
+      } }
+    ],
+    6: [
+      { id: '6scl', label: '拡大図・縮図', gen: function () {
+        var t = rand(0, 3);
+        if (t === 0) { var a = rand(2, 8), k = rand(2, 4); return WP(triScale(a, rand(3, 5), 0, k), '三角形の 底辺は ' + a + 'cm です。' + k + '倍の 拡大図では、底辺は 何cm に なりますか。', N(a * k), 'cm'); }
+        if (t === 1) { var c = rand(2, 9), sc = pick([1000, 2000, 5000, 10000]); return W(sc + '分の1 の 縮図で ' + c + 'cm の 長さは、実際には 何m ですか。', N(c * sc / 100), 'm'); }
+        if (t === 2) { var m = rand(2, 9) * 10, s2 = pick([2, 4, 5]); return W('長さ ' + m + 'cm の 辺を、' + s2 + '分の1 の 縮図に かくと 何cm に なりますか。', M(m * 1000 / s2), 'cm', ['.']); }
+        var km = rand(1, 9), sc2 = pick([25000, 50000]); return W('縮尺 ' + sc2 + '分の1 の 地図で、実際の きょり ' + km + 'km は 地図の上で 何cm ですか。', M(km * 100000 * 1000 / sc2), 'cm', ['.']);
+      } },
+      { id: '6u', label: '単位の まとめ', gen: function () {
+        var list = [
+          function () { var a = rand(11, 99); return W((a / 10) + 'L は 何dL ですか。', N(a), 'dL'); },
+          function () { var a = rand(1, 99) * 10; return W(a + 'g は 何kg ですか。', M(a), 'kg', ['.']); },
+          function () { var a = rand(1, 9) * 100 + rand(1, 9) * 10; return W(a + 'm は 何km ですか。', M(a), 'km', ['.']); },
+          function () { var a = rand(1, 99); return W((a / 10) + 'cm は 何mm ですか。', N(a), 'mm'); },
+          function () { var a = rand(1, 9) * 100; return W(a + 'mL は 何L ですか。', M(a), 'L', ['.']); },
+          function () { var a = rand(2, 9); return W(a + 't は 何kg ですか。', N(a * 1000), 'kg'); },
+          function () { var a = rand(2, 9); return W(a + 'm² は 何cm² ですか。', N(a * 10000), 'cm²'); },
+          function () { var a = rand(2, 9); return W(a + 'L は 何cm³ ですか。', N(a * 1000), 'cm³'); }
+        ];
+        return pick(list)();
+      } }
+    ]
+  };
+  for (var gp = 1; gp <= 6; gp++) for (var ip = 0; ip < PIC_UNITS[gp].length; ip++) APPLY[gp].push(PIC_UNITS[gp][ip]);
+
   for (var ga = 1; ga <= 6; ga++) for (var ia = 0; ia < APPLY[ga].length; ia++) { APPLY[ga][ia].cat = 'apply'; UNITS[ga].push(APPLY[ga][ia]); }
 
   // =====================================================================
