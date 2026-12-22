@@ -3,7 +3,7 @@
  * アプリを直したときは、下の 'keisan-v1' の数字を 'keisan-v8' のように増やしてください。
  * （増やさないと、タブレットに古いままの画面が残ります）
  */
-var CACHE = 'keisan-v13';
+var CACHE = 'keisan-v14';
 var FILES = ['./', './index.html', './style.css', './app.js', './characters.js', './problems.js', './sound.js', './voices.js',
   './games.js',
   './charas.js',
@@ -15,7 +15,10 @@ var FILES = ['./', './index.html', './style.css', './app.js', './characters.js',
              './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }));
+  e.waitUntil(caches.open(CACHE).then(function (c) { 
+    // タブレットが おぼえている 古いファイルを つかわず、かならず 新しいものを とりに行く
+    return c.addAll(FILES.map(function (f) { return new Request(f, { cache: 'reload' }); }));
+  }));
   self.skipWaiting();
 });
 self.addEventListener('activate', function (e) {
