@@ -3,7 +3,7 @@
  * アプリを直したときは、下の 'keisan-v1' の数字を 'keisan-v8' のように増やしてください。
  * （増やさないと、タブレットに古いままの画面が残ります）
  */
-var CACHE = 'keisan-v14';
+var CACHE = 'keisan-v15';
 var FILES = ['./', './index.html', './style.css', './app.js', './characters.js', './problems.js', './sound.js', './voices.js',
   './games.js',
   './charas.js',
@@ -21,9 +21,10 @@ self.addEventListener('install', function (e) {
   }));
   self.skipWaiting();
 });
+// 消すのは、けいさんドリルの 古いデータだけ（おなじ場所にある ほかのアプリのデータは 消さない）
 self.addEventListener('activate', function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (k) { return k !== CACHE; })
+    return Promise.all(keys.filter(function (k) { return k.indexOf('keisan-') === 0 && k !== CACHE; })
                            .map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
