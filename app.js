@@ -197,9 +197,6 @@
     $('home-grade').innerHTML = PLAYER_NAMES[state.grade] + '<span class="tb-grade">（' + state.grade + '年）</span>';
     $('home-points').textContent = d.points;
     var r = renderChara($('home-chara'), d);
-    // 3Dで出せるときは、2Dの絵と入れかわる（ドリルで せいかいして もどったら よろこぶ）
-    if (window.HOME3D) HOME3D.show($('home-chara'), r.chara.id, r.stage, d.wear, state.joy);
-    state.joy = false;
     $('home-chara-name').innerHTML = charaLabel(r.chara, r.stage, d).replace('<span class="lv">', '<span class="pen">✎</span><span class="lv">');
     if (d.newFriends && window.GAMES) {
       d.newFriends = false; saveData(state.grade, d);
@@ -418,7 +415,6 @@
   function finishDrill() {
     var d = state.data;
     var gained = state.correct * POINT_PER_CORRECT;
-    state.joy = state.correct > 0;
     var n = state.questions.length, bonus = n * BONUS_PER_QUESTION;
     var pct = Math.round(state.correct / n * 100);
     if (state.correct === n) gained += bonus;
