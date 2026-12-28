@@ -1,9 +1,9 @@
 /*
- * 3Dの ぷにまる（ためし版）
+ * 3Dの ぷにまる（たまご・あかちゃん・こども）
  * 画像は使わず、丸い形を組み合わせて作っています。Three.js は three/ フォルダの中のもの（ネット不要）。
  * 古いタブレットでも動くように、むずかしい書き方は使っていません。保存データには さわりません。
  *
- *   var p = CHARA3D.mount(いれもの, { onReady: 3Dが出た, onFail: 出せなかった（2Dのまま）, onLevel: 画質が変わった, quality: 0〜3（省くと自動） });
+ *   var p = CHARA3D.mount(いれもの, { onReady: 3Dが出た, onFail: 出せなかった（2Dのまま）, onLevel: 画質が変わった, quality: 0〜3（省くと自動）, form: 'egg' / 'baby' / 'child' });
  *   p.joy();      よろこぶ（ジャンプ＋紙ふぶき）
  *   p.destroy();  かたづける
  */
@@ -20,6 +20,7 @@ var CHARA3D = (function () {
   var SLOW_MS = 34;       // 1コマが これより長いと「重い」（およそ 30コマ/秒）
   var GIVE_UP_MS = 90;    // いちばん軽くしても これより長いなら 2D にする
 
+  var lastLevel = 0;      // 下げた画質は、アプリを閉じるまで おぼえておく（保存はしない）
   var waiting = null;
   function loadThree(ok, ng) {
     if (window.THREE) { ok(); return; }
@@ -77,8 +78,23 @@ var CHARA3D = (function () {
     return { shape: shape, ball: ball, at: at, merge: merge, bump: bump };
   }
 
-  /* ---------- ぷにまる（こども） ---------- */
-  function makePuni(mat) {
+  /* ---------- たまご ---------- */
+  function makeEgg(mat) {
+    var T = window.THREE, K = tools(), root = new T.Group(), body = new T.Group(), parts = []; root.add(body);
+    function egg(v, k) { var b = K.bump(v.x, v.y, v.z, 0.012) * k; v.set(v.x * 0.72 * b, 0.8 + v.y * (v.y > 0 ? 1.02 : 0.78) * b, v.z * 0.72 * b); }
+    parts.push([K.shape(56, 40, function (v) { egg(v, 1); }), '#fff3d6']);
+    // まわりに ぐるっと 水玉
+    [[-0.35, 0.35, 0.9, 0.19], [0.42, -0.12, 0.9, 0.25], [-0.25, -0.5, 0.85, 0.15], [0.35, 0.62, 0.7, 0.12], [1, 0.3, -0.1, 0.2], [-1, -0.1, 0, 0.23], [0.3, 0.3, -1, 0.24], [-0.5, -0.35, -0.8, 0.17], [-0.45, 0.6, -0.6, 0.14], [0.75, -0.5, -0.6, 0.16]].forEach(function (q) {
+      var c = new T.Vector3(q[0], q[1], q[2]).normalize(), a = new T.Vector3(0, 1, 0).cross(c).normalize(), b = new T.Vector3().crossVectors(c, a);
+      parts.push([K.shape(20, 12, function (v) { var x = v.x * q[3], y = v.y * q[3], z = v.z; v.copy(c).addScaledVector(a, x).addScaledVector(b, y).normalize(); egg(v, 1 + z * 0.028); }), '#7fcdf5']);
+    });
+    var m = new T.Mesh(K.merge(parts), mat); m.castShadow = m.receiveShadow = true; body.add(m);
+    function none() { return new T.Group(); }
+    return { root: root, body: body, tail: none(), fins: [none(), none()], feet: [none(), none()], eyes: [none(), none()], smiles: [none(), none()], mouth: none(), open: none(), size: 0.75 };
+  }
+
+  /* ---------- ぷにまる（あかちゃん・こども） ---------- */
+  function makePuni(mat, baby) {
     var T = window.THREE, K = tools(), ball = K.ball, at = K.at;
     var BLUE = '#7fcdf5', DEEP = '#4fa9e0', PALE = '#d8f1ff', PINK = '#ff9fb8', INK = '#2b2f3a';
     var Y0 = 0.56, RX = 0.98, RZ = 0.88;
@@ -103,27 +119,28 @@ var CHARA3D = (function () {
       var t = v.y, h = Math.sqrt(v.x * v.x + v.z * v.z) || 1, r = radius(t) * K.bump(v.x, v.y, v.z, 0.02) * (1 + 0.004 * Math.sin(v.x * 17 + v.y * 9) * Math.sin(v.y * 19 - v.z * 13));
       v.set(v.x / h * r * RX, height(t), v.z / h * r * RZ);
     });
-    add(body, [
+    var skin = [
       [torso, BLUE],
       [patch(0, 0.39, 0.46, 0.25, 0.055), PALE],
       [patch(-0.59, 0.76, 0.14, 0.09, 0.045), PINK], [patch(0.59, 0.76, 0.14, 0.09, 0.045), PINK],
-      // あたまの ひれ と、せなかの ひれ（まわすと見える）
-      [at(ball(0.11, 0.21, 0.18), 0, 1.6, -0.03, -0.35), DEEP], [at(ball(0.075, 0.15, 0.13), 0, 1.44, -0.4, -0.95), DEEP], [at(ball(0.065, 0.12, 0.11), 0, 1.12, -0.72, -1.3), DEEP],
       // せなかの もよう
       [at(ball(0.12, 0.12, 0.04, 0.02, 14), -0.42, 0.98, -0.68, 0.35, 0.5), PALE], [at(ball(0.09, 0.09, 0.04, 0.02, 14), 0.45, 0.85, -0.74, 0.25, -0.5), PALE], [at(ball(0.07, 0.07, 0.04, 0.02, 14), 0.3, 1.16, -0.62, 0.6, -0.3), PALE]
-    ]);
+    ];
+    // あたまの ひれ と、せなかの ひれ（まわすと見える）
+    if (!baby) skin.push([at(ball(0.11, 0.21, 0.18), 0, 1.6, -0.03, -0.35), DEEP], [at(ball(0.075, 0.15, 0.13), 0, 1.44, -0.4, -0.95), DEEP], [at(ball(0.065, 0.12, 0.11), 0, 1.12, -0.72, -1.3), DEEP]);
+    add(body, skin);
     // しっぽ
     var tail = new T.Group(); tail.position.set(0, 0.36, -0.78); body.add(tail);
-    add(tail, [[at(ball(0.24, 0.2, 0.26), 0, 0, -0.06), BLUE], [at(ball(0.15, 0.13, 0.2), 0, 0.06, -0.3), BLUE],
+    if (!baby) add(tail, [[at(ball(0.24, 0.2, 0.26), 0, 0, -0.06), BLUE], [at(ball(0.15, 0.13, 0.2), 0, 0.06, -0.3), BLUE],
       [at(ball(0.21, 0.07, 0.12), -0.15, 0.13, -0.5, 0, 0.6, 0.15), DEEP], [at(ball(0.21, 0.07, 0.12), 0.15, 0.13, -0.5, 0, -0.6, -0.15), DEEP]]);
     // 手の ひれ
     function fin(s) {
       var g = new T.Group(); g.position.set(s * 0.9, 0.74, 0.05); body.add(g);
-      add(g, [[at(ball(0.15, 0.13, 0.12), s * 0.05, 0, 0), BLUE], [at(ball(0.25, 0.085, 0.09), s * 0.23, 0.15, 0, 0, 0, s * 0.75), DEEP],
+      if (!baby) add(g, [[at(ball(0.15, 0.13, 0.12), s * 0.05, 0, 0), BLUE], [at(ball(0.25, 0.085, 0.09), s * 0.23, 0.15, 0, 0, 0, s * 0.75), DEEP],
         [at(ball(0.26, 0.085, 0.09), s * 0.29, 0.02, 0, 0, 0, s * 0.1), DEEP], [at(ball(0.2, 0.08, 0.085), s * 0.22, -0.1, 0, 0, 0, s * -0.5), DEEP]]);
       return g;
     }
-    function foot(s) { var g = new T.Group(); g.position.set(s * 0.37, 0.12, 0.2); root.add(g); add(g, [[ball(0.26, 0.13, 0.33), DEEP]]); return g; }
+    function foot(s) { var g = new T.Group(); g.position.set(s * 0.37, 0.12, 0.2); root.add(g); if (!baby) add(g, [[ball(0.26, 0.13, 0.33), DEEP]]); return g; }
     function eye(s) {
       var g = new T.Group(), x = s * 0.33, y = 1.0; g.position.set(x, y, front(x, y)); g.rotation.set(-0.38, s * 0.3, 0); body.add(g);
       add(g, [[ball(0.105, 0.145, 0.06, 0), INK], [at(ball(0.04, 0.045, 0.02, 0, 12), 0.03, 0.055, 0.053), '#ffffff'], [at(ball(0.018, 0.02, 0.012, 0, 10), -0.035, -0.05, 0.053), '#ffffff']], false);
@@ -138,8 +155,9 @@ var CHARA3D = (function () {
     var mouth = new T.Group(); mouth.position.set(0, 0.83, front(0, 0.78) + 0.005); mouth.rotation.set(-0.2, 0, Math.PI + 0.35); body.add(mouth);
     add(mouth, arc(0.12, 0.022, Math.PI - 0.7), false);
     var open = add(body, [[patch(0, 0.88, 0.17, 0.18, 0.03, true), '#8c2f45'], [patch(0, 0.775, 0.095, 0.05, 0.045), '#ff8fa3']], false); open.visible = false;
+    if (baby) { body.position.y = -0.06; root.scale.setScalar(0.74); }
 
-    return { root: root, body: body, tail: tail, fins: [fin(-1), fin(1)], feet: [foot(-1), foot(1)], eyes: [eye(-1), eye(1)], smiles: [smileEye(-1), smileEye(1)], mouth: mouth, open: open };
+    return { root: root, body: body, tail: tail, fins: [fin(-1), fin(1)], feet: [foot(-1), foot(1)], eyes: [eye(-1), eye(1)], smiles: [smileEye(-1), smileEye(1)], mouth: mouth, open: open, size: baby ? 0.74 : 1 };
   }
 
   /* ---------- 野原 ---------- */
@@ -219,16 +237,16 @@ var CHARA3D = (function () {
   }
 
   function build(el, opt, api, fail) {
-    var T = window.THREE, auto = opt.quality === undefined, lv = auto ? 0 : opt.quality, i;
+    var T = window.THREE, auto = opt.quality === undefined, lv = auto ? lastLevel : opt.quality, i;
     // メモリの少ない端末は、はじめから 1つ軽く
-    if (auto && (navigator.deviceMemory && navigator.deviceMemory <= 2 || navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2)) lv = 1;
+    if (auto && (navigator.deviceMemory && navigator.deviceMemory <= 2 || navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2)) lv = Math.max(lv, 1);
     var canvas = document.createElement('canvas'); canvas.className = 'c3d-canvas';
     var R;
     try { R = new T.WebGLRenderer({ canvas: canvas, alpha: true, antialias: lv < 2, powerPreference: 'low-power' }); } catch (e) { fail('3Dに対応していない'); return; }
     var gone = false, raf = 0, last = 0, clock = 0, started = false;
     api.destroy = function () {
       if (gone) return; gone = true; cancelAnimationFrame(raf); listen(false); if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
-      scene.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); sun.shadow.map && sun.shadow.map.dispose(); R.dispose();
+      scene.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); sun.shadow.map && sun.shadow.map.dispose(); R.dispose(); try { R.forceContextLoss(); } catch (e) {}
     };
     R.outputEncoding = T.sRGBEncoding; R.setClearColor(0, 0); R.shadowMap.type = T.PCFShadowMap;
 
@@ -238,14 +256,14 @@ var CHARA3D = (function () {
     var sc = sun.shadow.camera; sc.left = -2.6; sc.right = 2.6; sc.top = 3; sc.bottom = -2.2; sc.near = 1; sc.far = 14; sun.shadow.radius = 7; sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03;
     var clay = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0 });
     var lite = new T.MeshLambertMaterial({ vertexColors: true });
-    var clouds = makeField(scene, lite), P = makePuni(clay), paper = makeConfetti(scene);
+    var clouds = makeField(scene, lite), P = opt.form === 'egg' ? makeEgg(clay) : makePuni(clay, opt.form === 'baby'), paper = makeConfetti(scene);
     var spin = new T.Group(); spin.add(P.root); scene.add(spin);
     // 足もとの やわらかい かげ（影の計算を切ったときも、これで地面に立って見える）
     var spots = [], spot = new T.Group(); spot.position.y = 0.012; scene.add(spot);
     for (i = 0; i < 5; i++) { var d = new T.Mesh(new T.CircleBufferGeometry(1.12 - i * 0.13, 32), new T.MeshBasicMaterial({ color: 0x2f5a2a, transparent: true, depthWrite: false })); d.rotation.x = -Math.PI / 2; d.position.y = i * 0.002; d.renderOrder = 1; spot.add(d); spots.push(d); }
 
     function setLevel(n) {
-      lv = n; var L = LEVELS[n], on = L.shadow > 0;
+      lv = n; if (auto) lastLevel = n; var L = LEVELS[n], on = L.shadow > 0;
       R.shadowMap.enabled = on; sun.castShadow = on;
       if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
       if (on) sun.shadow.mapSize.set(L.shadow, L.shadow);
@@ -254,11 +272,13 @@ var CHARA3D = (function () {
       for (var i = 0; i < spots.length; i++) spots[i].material.opacity = on ? 0.035 : 0.085;
       size(true); if (opt.onLevel) opt.onLevel(n, L.name);
     }
-    var W = 0, H = 0;
+    var W = 0, H = 0, low = 1;                               // low: 横に長い場所では、頭が切れないように 低くとぶ
     function size(force) {
       var w = el.clientWidth, h = el.clientHeight; if (!w || !h || !force && w === W && h === H) return; W = w; H = h;
       R.setPixelRatio(Math.min(window.devicePixelRatio || 1, LEVELS[lv].ratio)); R.setSize(w, h, false);
-      var a = w / h, z = a < 1.05 ? 7.3 / Math.max(0.55, Math.min(1, a)) * 0.97 : 7.3; cam.aspect = a; cam.position.set(0, 1.75, z); cam.lookAt(0, 1.32, 0); cam.updateProjectionMatrix();
+      var a = w / h, z = a < 1.05 ? 7.3 / Math.max(0.55, Math.min(1, a)) * 0.97 : 7.3; cam.aspect = a; 
+      // 小さい子（たまご・あかちゃん）や 横に長い場所では、近よって大きく見せる
+      var near = (P.size < 1 ? 0.84 : 1) * (a > 1.7 ? 0.72 : 1); low = a > 1.7 ? 0.5 : 1; cam.position.set(0, 1.75 * near + 0.1, z * near); cam.lookAt(0, 1.32 * near * (a > 1.7 ? 0.86 : 1), 0); cam.updateProjectionMatrix();
     }
 
     /* 指でまわす（はなすと すべって止まり、しばらくすると 正面にもどる） */
@@ -299,7 +319,7 @@ var CHARA3D = (function () {
         hop += dt; y = arcY(hop, 0.1, 0.5, 0.32); sq = 0.1 * press(hop, 0.07, 0.08) + 0.12 * press(hop, 0.56, 0.1); happy = hop < 0.6; up = 0.5 * press(hop, 0.3, 0.3); if (hop > 0.75) hop = -1;
       }
       var k = calm ? 0.4 : 1, br = Math.sin(t * 2.2) * 0.018 * k;
-      P.root.position.y = y; P.body.scale.set(1 + sq * 0.6 - br * 0.5, 1 - sq + br, 1 + sq * 0.6 - br * 0.5);
+      y *= low; P.root.position.y = y; P.body.scale.set(1 + sq * 0.6 - br * 0.5, 1 - sq + br, 1 + sq * 0.6 - br * 0.5);
       P.body.rotation.z = Math.sin(t * 1.25) * 0.05 * k; P.body.rotation.x = Math.sin(t * 0.9 + 1) * 0.02 * k; P.body.position.x = Math.sin(t * 1.25) * -0.02 * k;
       P.tail.rotation.y = Math.sin(t * (happy ? 13 : 2.6)) * (happy ? 0.45 : 0.28); 
       for (var i = 0; i < 2; i++) {
@@ -317,7 +337,7 @@ var CHARA3D = (function () {
         if (rest > 2.6 || joyT >= 0) { var goal = Math.round(yaw / (Math.PI * 2)) * Math.PI * 2; yaw += (goal - yaw) * (1 - Math.exp(-(joyT >= 0 ? 9 : 3) * dt)); if (joyT >= 0) vel = 0; }
       }
       spin.rotation.y = yaw + turn;
-      var g = 1 / (1 + y * 0.6); spot.scale.set(g, 1, g);
+      var g = 1 / (1 + y * 0.6); spot.scale.set(g * P.size, 1, g * P.size);
       for (i = 0; i < clouds.length; i++) { clouds[i].position.x += dt * 0.06; if (clouds[i].position.x > 6) clouds[i].position.x = -6; }
       paper.step(dt);
     }

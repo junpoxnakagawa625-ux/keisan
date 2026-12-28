@@ -3,9 +3,12 @@
  * アプリを直したときは、下の 'keisan-v1' の数字を 'keisan-v8' のように増やしてください。
  * （増やさないと、タブレットに古いままの画面が残ります）
  */
-var CACHE = 'keisan-v15';
+var CACHE = 'keisan-v16';
 var FILES = ['./', './index.html', './style.css', './app.js', './characters.js', './problems.js', './sound.js', './voices.js',
   './games.js',
+  './chara3d.js',
+  './home3d.js',
+  './three/three.min.js',
   './charas.js',
   './game-care.js',
   './game-quest.js',
