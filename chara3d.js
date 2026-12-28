@@ -1,9 +1,9 @@
 /*
- * 3Dの ぷにまる（たまご・あかちゃん・こども）
+ * 3Dキャラを 動かして 画面に出す しくみ（形は chara3d-models.js）
  * 画像は使わず、丸い形を組み合わせて作っています。Three.js は three/ フォルダの中のもの（ネット不要）。
  * 古いタブレットでも動くように、むずかしい書き方は使っていません。保存データには さわりません。
  *
- *   var p = CHARA3D.mount(いれもの, { onReady: 3Dが出た, onFail: 出せなかった（2Dのまま）, onLevel: 画質が変わった, quality: 0〜3（省くと自動）, form: 'egg' / 'baby' / 'child' });
+ *   var p = CHARA3D.mount(いれもの, { onReady: 3Dが出た, onFail: 出せなかった（2Dのまま）, onLevel: 画質が変わった, quality: 0〜3（省くと自動）, id: キャラ, stage: 段階 0〜4, wear: おしゃれ });
  *   p.joy();      よろこぶ（ジャンプ＋紙ふぶき）
  *   p.destroy();  かたづける
  */
@@ -78,88 +78,6 @@ var CHARA3D = (function () {
     return { shape: shape, ball: ball, at: at, merge: merge, bump: bump };
   }
 
-  /* ---------- たまご ---------- */
-  function makeEgg(mat) {
-    var T = window.THREE, K = tools(), root = new T.Group(), body = new T.Group(), parts = []; root.add(body);
-    function egg(v, k) { var b = K.bump(v.x, v.y, v.z, 0.012) * k; v.set(v.x * 0.72 * b, 0.8 + v.y * (v.y > 0 ? 1.02 : 0.78) * b, v.z * 0.72 * b); }
-    parts.push([K.shape(56, 40, function (v) { egg(v, 1); }), '#fff3d6']);
-    // まわりに ぐるっと 水玉
-    [[-0.35, 0.35, 0.9, 0.19], [0.42, -0.12, 0.9, 0.25], [-0.25, -0.5, 0.85, 0.15], [0.35, 0.62, 0.7, 0.12], [1, 0.3, -0.1, 0.2], [-1, -0.1, 0, 0.23], [0.3, 0.3, -1, 0.24], [-0.5, -0.35, -0.8, 0.17], [-0.45, 0.6, -0.6, 0.14], [0.75, -0.5, -0.6, 0.16]].forEach(function (q) {
-      var c = new T.Vector3(q[0], q[1], q[2]).normalize(), a = new T.Vector3(0, 1, 0).cross(c).normalize(), b = new T.Vector3().crossVectors(c, a);
-      parts.push([K.shape(20, 12, function (v) { var x = v.x * q[3], y = v.y * q[3], z = v.z; v.copy(c).addScaledVector(a, x).addScaledVector(b, y).normalize(); egg(v, 1 + z * 0.028); }), '#7fcdf5']);
-    });
-    var m = new T.Mesh(K.merge(parts), mat); m.castShadow = m.receiveShadow = true; body.add(m);
-    function none() { return new T.Group(); }
-    return { root: root, body: body, tail: none(), fins: [none(), none()], feet: [none(), none()], eyes: [none(), none()], smiles: [none(), none()], mouth: none(), open: none(), size: 0.75 };
-  }
-
-  /* ---------- ぷにまる（あかちゃん・こども） ---------- */
-  function makePuni(mat, baby) {
-    var T = window.THREE, K = tools(), ball = K.ball, at = K.at;
-    var BLUE = '#7fcdf5', DEEP = '#4fa9e0', PALE = '#d8f1ff', PINK = '#ff9fb8', INK = '#2b2f3a';
-    var Y0 = 0.56, RX = 0.98, RZ = 0.88;
-    function radius(t) { return t >= 0 ? Math.sqrt(Math.max(0, 1 - t * t)) : Math.pow(Math.max(0, 1 - Math.pow(-t, 2.6)), 1 / 2.6); }
-    function height(t) { return t >= 0 ? Y0 + t * 1.0 : Y0 + t * 0.48; }
-    function front(x, y) {                               // からだの表面の z
-      var t = y >= Y0 ? (y - Y0) / 1.0 : (y - Y0) / 0.48, r = radius(Math.max(-1, Math.min(1, t)));
-      return RZ * Math.sqrt(Math.max(0, r * r - x * x / (RX * RX)));
-    }
-    // 表面に ぺたっと はりつけた粘土
-    function patch(cx, cy, rx, ry, thick, half) {
-      return K.shape(28, 16, function (v) {
-        var y = half && v.y > 0 ? v.y * 0.12 : v.y, X = cx + rx * v.x, Y = cy + ry * y;
-        v.set(X, Y, front(X, Y) + v.z * thick);
-      });
-    }
-    function add(parent, parts, shadow) { var m = new T.Mesh(K.merge(parts), mat); m.castShadow = shadow !== false; m.receiveShadow = shadow !== false; parent.add(m); return m; }
-
-    var root = new T.Group(), body = new T.Group(); root.add(body);
-    var torso = K.shape(64, 44, function (v) {
-      // 大きなゆがみ ＋ 指でおしたような小さなくぼみ
-      var t = v.y, h = Math.sqrt(v.x * v.x + v.z * v.z) || 1, r = radius(t) * K.bump(v.x, v.y, v.z, 0.02) * (1 + 0.004 * Math.sin(v.x * 17 + v.y * 9) * Math.sin(v.y * 19 - v.z * 13));
-      v.set(v.x / h * r * RX, height(t), v.z / h * r * RZ);
-    });
-    var skin = [
-      [torso, BLUE],
-      [patch(0, 0.39, 0.46, 0.25, 0.055), PALE],
-      [patch(-0.59, 0.76, 0.14, 0.09, 0.045), PINK], [patch(0.59, 0.76, 0.14, 0.09, 0.045), PINK],
-      // せなかの もよう
-      [at(ball(0.12, 0.12, 0.04, 0.02, 14), -0.42, 0.98, -0.68, 0.35, 0.5), PALE], [at(ball(0.09, 0.09, 0.04, 0.02, 14), 0.45, 0.85, -0.74, 0.25, -0.5), PALE], [at(ball(0.07, 0.07, 0.04, 0.02, 14), 0.3, 1.16, -0.62, 0.6, -0.3), PALE]
-    ];
-    // あたまの ひれ と、せなかの ひれ（まわすと見える）
-    if (!baby) skin.push([at(ball(0.11, 0.21, 0.18), 0, 1.6, -0.03, -0.35), DEEP], [at(ball(0.075, 0.15, 0.13), 0, 1.44, -0.4, -0.95), DEEP], [at(ball(0.065, 0.12, 0.11), 0, 1.12, -0.72, -1.3), DEEP]);
-    add(body, skin);
-    // しっぽ
-    var tail = new T.Group(); tail.position.set(0, 0.36, -0.78); body.add(tail);
-    if (!baby) add(tail, [[at(ball(0.24, 0.2, 0.26), 0, 0, -0.06), BLUE], [at(ball(0.15, 0.13, 0.2), 0, 0.06, -0.3), BLUE],
-      [at(ball(0.21, 0.07, 0.12), -0.15, 0.13, -0.5, 0, 0.6, 0.15), DEEP], [at(ball(0.21, 0.07, 0.12), 0.15, 0.13, -0.5, 0, -0.6, -0.15), DEEP]]);
-    // 手の ひれ
-    function fin(s) {
-      var g = new T.Group(); g.position.set(s * 0.9, 0.74, 0.05); body.add(g);
-      if (!baby) add(g, [[at(ball(0.15, 0.13, 0.12), s * 0.05, 0, 0), BLUE], [at(ball(0.25, 0.085, 0.09), s * 0.23, 0.15, 0, 0, 0, s * 0.75), DEEP],
-        [at(ball(0.26, 0.085, 0.09), s * 0.29, 0.02, 0, 0, 0, s * 0.1), DEEP], [at(ball(0.2, 0.08, 0.085), s * 0.22, -0.1, 0, 0, 0, s * -0.5), DEEP]]);
-      return g;
-    }
-    function foot(s) { var g = new T.Group(); g.position.set(s * 0.37, 0.12, 0.2); root.add(g); if (!baby) add(g, [[ball(0.26, 0.13, 0.33), DEEP]]); return g; }
-    function eye(s) {
-      var g = new T.Group(), x = s * 0.33, y = 1.0; g.position.set(x, y, front(x, y)); g.rotation.set(-0.38, s * 0.3, 0); body.add(g);
-      add(g, [[ball(0.105, 0.145, 0.06, 0), INK], [at(ball(0.04, 0.045, 0.02, 0, 12), 0.03, 0.055, 0.053), '#ffffff'], [at(ball(0.018, 0.02, 0.012, 0, 10), -0.035, -0.05, 0.053), '#ffffff']], false);
-      return g;
-    }
-    function arc(r, tube, len) {
-      // 両はしが丸い、粘土のひも
-      var g = new T.TorusBufferGeometry(r, tube, 10, 22, len), e = len;
-      return [[g, INK], [at(ball(tube, tube, tube, 0, 10), r, 0, 0), INK], [at(ball(tube, tube, tube, 0, 10), Math.cos(e) * r, Math.sin(e) * r, 0), INK]];
-    }
-    function smileEye(s) { var g = new T.Group(), x = s * 0.33, y = 0.96; g.position.set(x, y, front(x, y) + 0.015); g.rotation.set(-0.38, s * 0.3, 0); body.add(g); add(g, arc(0.105, 0.026, Math.PI), false); g.visible = false; return g; }
-    var mouth = new T.Group(); mouth.position.set(0, 0.83, front(0, 0.78) + 0.005); mouth.rotation.set(-0.2, 0, Math.PI + 0.35); body.add(mouth);
-    add(mouth, arc(0.12, 0.022, Math.PI - 0.7), false);
-    var open = add(body, [[patch(0, 0.88, 0.17, 0.18, 0.03, true), '#8c2f45'], [patch(0, 0.775, 0.095, 0.05, 0.045), '#ff8fa3']], false); open.visible = false;
-    if (baby) { body.position.y = -0.06; root.scale.setScalar(0.74); }
-
-    return { root: root, body: body, tail: tail, fins: [fin(-1), fin(1)], feet: [foot(-1), foot(1)], eyes: [eye(-1), eye(1)], smiles: [smileEye(-1), smileEye(1)], mouth: mouth, open: open, size: baby ? 0.74 : 1 };
-  }
-
   /* ---------- 野原 ---------- */
   function makeField(scene, mat) {
     var T = window.THREE, K = tools(), ball = K.ball, at = K.at, parts = [], i;
@@ -199,11 +117,11 @@ var CHARA3D = (function () {
     var m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide })); m.frustumCulled = false; m.visible = false; scene.add(m);
     var a = new T.Vector3(), b = new T.Vector3(), e = new T.Euler();
     return {
-      burst: function (n) {
+      burst: function (n, y) {
         for (var i = 0; i < MAX && n > 0; i++) {
           var p = P[i]; if (p.on) continue; n--;
           var w = Math.random() * 6.283, s = 0.6 + Math.random() * 1.7, c = new T.Color(COL[i % COL.length]).convertSRGBToLinear();
-          p.on = true; p.x = Math.cos(w) * 0.3; p.y = 1.5; p.z = 0.4 + Math.sin(w) * 0.3; p.vx = Math.cos(w) * s; p.vz = Math.sin(w) * s * 0.6; p.vy = 3 + Math.random() * 2.6;
+          p.on = true; p.x = Math.cos(w) * 0.3; p.y = y; p.z = -0.35 + Math.sin(w) * 0.2; p.vx = Math.cos(w) * s; p.vz = 0.5 + Math.sin(w) * s * 0.6; p.vy = 3 + Math.random() * 2.6;
           p.r = [Math.random() * 6, Math.random() * 6, Math.random() * 6]; p.s = 0.045 + Math.random() * 0.035; p.k = 3 + Math.random() * 5; p.t = Math.random() * 6;
           for (var j = 0; j < 4; j++) { col[i * 12 + j * 3] = c.r; col[i * 12 + j * 3 + 1] = c.g; col[i * 12 + j * 3 + 2] = c.b; }
         }
@@ -256,7 +174,7 @@ var CHARA3D = (function () {
     var sc = sun.shadow.camera; sc.left = -2.6; sc.right = 2.6; sc.top = 3; sc.bottom = -2.2; sc.near = 1; sc.far = 14; sun.shadow.radius = 7; sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.03;
     var clay = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0 });
     var lite = new T.MeshLambertMaterial({ vertexColors: true });
-    var clouds = makeField(scene, lite), P = opt.form === 'egg' ? makeEgg(clay) : makePuni(clay, opt.form === 'baby'), paper = makeConfetti(scene);
+    var clouds = makeField(scene, lite), P = CHARA3D_MODELS.make(tools(), clay, opt.id || 'puniryu', opt.stage === undefined ? 2 : opt.stage, opt.wear), paper = makeConfetti(scene);
     var spin = new T.Group(); spin.add(P.root); scene.add(spin);
     // 足もとの やわらかい かげ（影の計算を切ったときも、これで地面に立って見える）
     var spots = [], spot = new T.Group(); spot.position.y = 0.012; scene.add(spot);
@@ -278,7 +196,7 @@ var CHARA3D = (function () {
       R.setPixelRatio(Math.min(window.devicePixelRatio || 1, LEVELS[lv].ratio)); R.setSize(w, h, false);
       var a = w / h, z = a < 1.05 ? 7.3 / Math.max(0.55, Math.min(1, a)) * 0.97 : 7.3; cam.aspect = a; 
       // 小さい子（たまご・あかちゃん）や 横に長い場所では、近よって大きく見せる
-      var near = (P.size < 1 ? 0.84 : 1) * (a > 1.7 ? 0.72 : 1); low = a > 1.7 ? 0.5 : 1; cam.position.set(0, 1.75 * near + 0.1, z * near); cam.lookAt(0, 1.32 * near * (a > 1.7 ? 0.86 : 1), 0); cam.updateProjectionMatrix();
+      var near = (P.size < 1 ? 0.84 : 1) * (a > 1.7 ? 0.72 * Math.max(1, P.h / 1.9) : 1); low = (a > 1.7 ? 0.5 : 1) * Math.max(0.4, Math.min(1, (3 - P.h) / 0.95)); cam.position.set(0, 1.75 * near + 0.1, z * near); cam.lookAt(0, 1.32 * near * (a > 1.7 ? 0.86 : 1), 0); cam.updateProjectionMatrix();
     }
 
     /* 指でまわす（はなすと すべって止まり、しばらくすると 正面にもどる） */
@@ -312,21 +230,29 @@ var CHARA3D = (function () {
         y = arcY(j, 0.2, 0.75, 0.75) + arcY(j, 0.95, 1.6, calm ? 0.5 : 0.95) + arcY(j, 1.8, 2.1, 0.18);
         sq = 0.2 * press(j, 0.12, 0.12) + 0.2 * press(j, 0.85, 0.13) + 0.16 * press(j, 1.69, 0.12) + 0.06 * press(j, 2.16, 0.1) - 0.1 * press(j, 0.35, 0.2) - 0.1 * press(j, 1.12, 0.22);
         turn = calm ? 0 : smooth((j - 0.98) / 0.62) * Math.PI * 2; up = smooth(j / 0.25) * (1 - smooth((j - 2.1) / 0.4));
-        if (!popped && j > 0.3) { popped = 1; paper.burst(LEVELS[lv].confetti); }
-        if (popped === 1 && j > 1.15) { popped = 2; paper.burst(Math.round(LEVELS[lv].confetti * 0.6)); }
+        if (!popped && j > 0.3) { popped = 1; paper.burst(LEVELS[lv].confetti, P.h * 0.75); }
+        if (popped === 1 && j > 1.15) { popped = 2; paper.burst(Math.round(LEVELS[lv].confetti * 0.6), P.h * 0.75); }
         if (j > 2.6) { joyT = -1; turn = 0; }
       } else if (hop >= 0) {
         hop += dt; y = arcY(hop, 0.1, 0.5, 0.32); sq = 0.1 * press(hop, 0.07, 0.08) + 0.12 * press(hop, 0.56, 0.1); happy = hop < 0.6; up = 0.5 * press(hop, 0.3, 0.3); if (hop > 0.75) hop = -1;
       }
       var k = calm ? 0.4 : 1, br = Math.sin(t * 2.2) * 0.018 * k;
-      y *= low; P.root.position.y = y; P.body.scale.set(1 + sq * 0.6 - br * 0.5, 1 - sq + br, 1 + sq * 0.6 - br * 0.5);
+      y *= low; P.root.position.y = y + (P.float ? P.float + Math.sin(t * 1.7) * 0.06 : 0); P.body.scale.set(1 + sq * 0.6 - br * 0.5, 1 - sq + br, 1 + sq * 0.6 - br * 0.5);
       P.body.rotation.z = Math.sin(t * 1.25) * 0.05 * k; P.body.rotation.x = Math.sin(t * 0.9 + 1) * 0.02 * k; P.body.position.x = Math.sin(t * 1.25) * -0.02 * k;
       P.tail.rotation.y = Math.sin(t * (happy ? 13 : 2.6)) * (happy ? 0.45 : 0.28); 
       for (var i = 0; i < 2; i++) {
         var s = i ? 1 : -1;
-        P.fins[i].rotation.z = s * (Math.sin(t * 2.2 + i * 0.5) * 0.12 * k + up * (0.65 + Math.sin(t * 22) * 0.18));
-        P.feet[i].position.y = 0.12 - (y > 0.02 ? 0.03 : 0); P.feet[i].rotation.x = y > 0.02 ? 0.45 : 0;
+        P.fins[i].rotation.z = s * (Math.sin(t * 2.2 + i * 0.5) * 0.12 * k + up * (0.65 + Math.sin(t * 22) * 0.18) * P.lift);
+        P.feet[i].position.y = P.footY - (y > 0.02 ? 0.03 : 0); P.feet[i].rotation.x = y > 0.02 ? 0.45 : 0;
         P.eyes[i].visible = !happy; P.smiles[i].visible = happy;
+      }
+      if (P.head) { P.head.rotation.z = Math.sin(t * 1.25 + 0.6) * 0.05 * k; P.head.rotation.y = (P.headYaw || 0) + Math.sin(t * 0.7) * 0.08 * k; }
+      for (i = 0; i < P.bob.length; i++) {               // ほのお・葉・きらきら などの 小さな動き
+        var b = P.bob[i], q = b[0], m = b[1], w = t + i * 1.7;
+        if (m === 'flame') q.scale.y = 1 + Math.sin(w * 9) * 0.05 * k + Math.sin(w * 13.7) * 0.03 * k;
+        else if (m === 'sway') q.rotation.z = Math.sin(w * 1.9) * 0.14 * k;
+        else if (m === 'spin') { q.rotation.y = w * 1.6 * k; q.scale.setScalar(0.85 + Math.sin(w * 2.6) * 0.2); }
+        else q.position.y = b[2] + Math.sin(w * 2) * 0.08 * k;
       }
       P.open.visible = happy; P.mouth.visible = !happy;
       nextBlink -= dt; if (nextBlink < 0) { blink = 0.16; nextBlink = Math.random() < 0.2 ? 0.3 : 2 + Math.random() * 3; }
@@ -336,7 +262,7 @@ var CHARA3D = (function () {
         yaw += vel * dt; vel *= Math.exp(-2.6 * dt); rest += dt;
         if (rest > 2.6 || joyT >= 0) { var goal = Math.round(yaw / (Math.PI * 2)) * Math.PI * 2; yaw += (goal - yaw) * (1 - Math.exp(-(joyT >= 0 ? 9 : 3) * dt)); if (joyT >= 0) vel = 0; }
       }
-      spin.rotation.y = yaw + turn;
+      spin.rotation.y = yaw + turn + P.yaw;
       var g = 1 / (1 + y * 0.6); spot.scale.set(g * P.size, 1, g * P.size);
       for (i = 0; i < clouds.length; i++) { clouds[i].position.x += dt * 0.06; if (clouds[i].position.x > 6) clouds[i].position.x = -6; }
       paper.step(dt);
@@ -354,7 +280,7 @@ var CHARA3D = (function () {
       else if (mid > GIVE_UP_MS) fail('この端末には重い');
     }
     function sum(a) { var s = 0; for (var i = 0; i < a.length; i++) s += a[i]; return s; }
-    api.info = function () { return { level: lv, name: LEVELS[lv].name, ms: api.ms, calls: R.info.render.calls, triangles: R.info.render.triangles, yaw: yaw, y: P.root.position.y }; };
+    api.info = function () { return { level: lv, name: LEVELS[lv].name, ms: api.ms, calls: R.info.render.calls, triangles: R.info.render.triangles, yaw: yaw, y: P.root.position.y - P.float }; };
 
     function frame(now) {
       if (gone) return; raf = requestAnimationFrame(frame);
@@ -369,5 +295,5 @@ var CHARA3D = (function () {
     setLevel(lv); listen(true); raf = requestAnimationFrame(frame);
   }
 
-  return { mount: mount, LEVELS: LEVELS };
+  return { mount: mount, tools: tools, LEVELS: LEVELS };
 })();

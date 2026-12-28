@@ -26,13 +26,23 @@ const { chromium } = require('playwright'), assert = require('assert'), U = proc
     async たまご() { const p = await open('たまご', {}); await on(p); await shot(p, 'egg'); },
     async あかちゃん() { const p = await open('あかちゃん', { exp: { puniryu: 150 }, reached: { puniryu: 1 } }, { width: 768, height: 1024 }); await on(p); await shot(p, 'baby'); },
     async 小さい横() { const p = await open('小さい横', kid, { width: 740, height: 360 }); await on(p); await shot(p, 'small'); },
-    async 進化後は2D() { await two(await open('進化後', { exp: { puniryu: 5000 }, reached: { puniryu: 4 } })); },
-    async おしゃれは2D() { await two(await open('おしゃれ', Object.assign({ wear: { head: 'hat' } }, kid))); },
+    async 進化後() { const p = await open('進化後', { exp: { puniryu: 5000 }, reached: { puniryu: 4 } }); await on(p); await shot(p, 'dragon'); },
+    async 進化後の縦() { const p = await open('縦', { current: 'pokka', charas: ['puniryu', 'pokka'], exp: { puniryu: 0, pokka: 5000 }, reached: { puniryu: 0, pokka: 4 } }, { width: 390, height: 844 }); await on(p); await shot(p, 'trexphone'); },
+    async きせかえ() { // おしゃれ・なかまを かえたら 3Dも かわる
+      const p = await open('きせかえ', Object.assign({}, kid, { charas: ['puniryu', 'fuwarin'], exp: { puniryu: 450, fuwarin: 450 }, reached: { puniryu: 2, fuwarin: 2 } })); await on(p); const a = await p.evaluate(() => HOME3D.info().triangles);
+      await p.evaluate(() => { APP.data().wear = { head: 'hat', neck: 'scarf' }; APP.home(); }); await p.waitForFunction(a => HOME3D.info() && HOME3D.info().triangles > a, a); assert.equal(await p.locator('canvas.c3d-canvas').count(), 1); await shot(p, 'wear');
+      await p.click('#home-friends'); await p.click('[data-pick=fuwarin]'); await p.evaluate(() => APP.home()); await on(p); await shot(p, 'ghost');
+    },
+    async 全員の形() { // 全キャラ・全段階・全おしゃれの 形が こわれていないか
+      const p = await open('全員', kid); await on(p);
+      const r = await p.evaluate(() => { const out = [], K = CHARA3D.tools(), mat = new THREE.MeshBasicMaterial(); let n = 0; const combos = [{}, ...ACCESSORIES.map(a => ({ [a.slot]: a.id }))];
+        CHARACTERS.forEach(c => { if (!CHARA3D_MODELS.has(c.id, 0)) out.push(c.id + ' の3Dがない'); c.stages.forEach((_, st) => { let base = 0; combos.forEach((w, i) => { if (!st && i) return; const P = CHARA3D_MODELS.make(K, mat, c.id, st, w); let v = 0; P.root.traverse(o => { if (o.geometry) { const a = o.geometry.attributes; for (const k of ['position', 'normal']) for (const x of a[k].array) if (!isFinite(x)) { out.push(c.id + st + JSON.stringify(w) + ' ' + k); break; } v += a.position.count; o.geometry.dispose(); } }); if (!i) base = v; if (P.h > 2.9 || P.h < .9) out.push(c.id + st + ' 高さ ' + P.h); n++; }); }); }); return { out, n }; });
+      assert.deepEqual(r.out, []); assert.equal(r.n, 7 * (1 + 4 * 9)); },
     async 三Dなし() { const p = await open('3Dなし', kid, null, () => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k) { return /webgl/.test(k) ? null : g.apply(this, arguments); }; }); await two(p); await p.click('#home-chara', { force: true }); },
-    async オフライン() { const p = await open('オフライン', kid, null, null, true); await on(p); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(async () => (await (await caches.open('keisan-v16')).keys()).length >= 20); await p.context().setOffline(true); await p.reload(); await p.click('.g4'); await on(p); }
+    async オフライン() { const p = await open('オフライン', kid, null, null, true); await on(p); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(async () => (await (await caches.open('keisan-v17')).keys()).length >= 20); await p.context().setOffline(true); await p.reload(); await p.click('.g4'); await on(p); }
   };
   const run = async ks => { for (const k of ks) try { await T[k](); console.log('ok', k); } catch (e) { bad.push(k + '：' + e.message.split('\n').slice(0, 3).join(' ')); } };
   T.スマホ縦 = async () => { const p = await open('スマホ縦', kid, { width: 390, height: 844 }); await on(p); await shot(p, 'phone'); };
-  await run(['ドリル']); await Promise.all([run(['たまご', '進化後は2D', '三Dなし']), run(['あかちゃん', 'おしゃれは2D', '小さい横', 'スマホ縦'])]); await run(['オフライン']);
+  await run(['ドリル']); await Promise.all([run(['たまご', '進化後', '三Dなし', 'きせかえ']), run(['あかちゃん', '進化後の縦', '小さい横', 'スマホ縦'])]); await run(['オフライン', '全員の形']);
   await b.close(); if (bad.length) { console.log(bad.join('\n')); process.exit(1); } console.log('OK：ホームの3D');
 })();
